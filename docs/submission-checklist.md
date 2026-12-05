@@ -19,29 +19,24 @@
 
 ---
 
-## 第 1 步：发布到 GitHub（30 分钟）
+## 第 1 步：发布到 GitHub ✅ 已完成
+
+仓库已上线：**https://github.com/zhichensiyu/deskrhythm**（public，MIT，默认分支 `main`，29 个文件）。
+
+提交历史是真实的（3 次提交，作者 `@zhichensiyu`），符合赛事对"窗口内开发"的要求。以后改代码只需：
 
 ```bash
 cd "C:\Users\王的天下\Desktop\工位专注小助手"
-
-git init
 git add .
-git commit -m "DeskRhythm: one HTML file that protects focus, posture and sanity"
-
-# 在 GitHub 网页端先建一个空仓库 deskrhythm（不要勾选 README/LICENSE）
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/deskrhythm.git
-git push -u origin main
+git commit -m "改了什么"
+git push
 ```
 
-**要点**
-- 仓库必须 **Public**。
-- 仓库名建议 `deskrhythm`，Description 填：`One 191 KB HTML file: Pomodoro, synthesized soundscapes, and a three-stage standing reminder. No backend, no account, no network.`
+**还剩两件仓库设置可做（不影响提交，但加分）**
+- Description 填：`One 191 KB HTML file: Pomodoro, synthesized soundscapes, and a three-stage standing reminder. No backend, no account, no network.`
 - Topics 加：`hackathon` `productivity` `pomodoro` `web-audio` `vanilla-js` `single-file` `privacy` `health`
-- About 区右侧勾选 **Use your GitHub Pages website**（下一步会用到）。
-- **设置仓库 License 显示**：仓库页 → 右侧齿轮 → License 应自动识别 MIT。
 
-> 合规提醒：赛事要求"赛事窗口内的开发活动"。建议**保留真实的提交历史**，不要为了好看把提交时间压成一次。若你要在本机补一些小的改进提交，正常推即可。
+> 仓库页右侧的 License 已自动识别为 MIT，无需再设。
 
 ---
 

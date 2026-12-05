@@ -62,9 +62,9 @@ pwa
 
 | 字段 | 填什么 |
 |---|---|
-| **Try it out**（Website URL） | `https://<your-user>.github.io/deskrhythm/` |
+| **Try it out**（Website URL） | `https://zhichensiyu.github.io/deskrhythm/` |
 | **Video demo URL** | YouTube 公开链接（不加列表，确保未登录也能看） |
-| **GitHub repository** | `https://github.com/<your-user>/deskrhythm`（必须 public，且带 LICENSE） |
+| **GitHub repository** | `https://github.com/zhichensiyu/deskrhythm`（public，MIT） |
 
 ---
 

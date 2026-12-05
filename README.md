@@ -45,7 +45,7 @@ DeskRhythm collapses all three into **one file with one state machine and one lo
 
 - **Fastest:** download `index.html` and double-click it. Everything works offline, including sound.
 - **Full experience** (system notifications + installable as an app): serve it over `http://localhost` — `node serve.cjs` or double-click `启动-体验版.bat`, then open `http://127.0.0.1:8848`.
-- **Live:** <!-- replace with your GitHub Pages URL --> `https://<your-user>.github.io/deskrhythm/`
+- **Live:** `https://zhichensiyu.github.io/deskrhythm/`
 
 > The interface ships in **English and Chinese** — the toggle is in the top-right corner. It picks your browser language on first load.
 
@@ -58,15 +58,14 @@ DeskRhythm collapses all three into **one file with one state machine and one lo
 ## How it works
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│  View         plain DOM + template strings, no vDOM       │
-│  Guide        2-min tour: highlight + tooltip state machine│
-│  Scheduler    sitting escalation, snooze queue            │
-│  Engine       timestamps + rAF, drift-compensated         │
-│  Audio        source → filter → gain → analyser → bus      │
-│  Store        localStorage facade: versioned, throttled    │
-└──────────────────────────────────────────────────────────┘
-        One state object. One direction: action → state → render.
+  View        plain DOM + template strings, no vDOM
+  Guide       2-min tour: highlight + tooltip state machine
+  Scheduler   sitting escalation + snooze queue
+  Engine      timestamps + rAF, drift-compensated
+  Audio       source -> filter -> gain -> analyser -> bus
+  Store       localStorage facade: versioned, throttled
+
+  One state object. One direction: action -> state -> render.
 ```
 
 Four decisions worth explaining:
@@ -86,7 +85,7 @@ We would rather tell you than let you find out on stage:
 
 | Want | Reality in a browser | What we did |
 |---|---|---|
-| System tray / minimize to tray | No API exists | Not implemented; available in the optional Electron/Tauri build |
+| System tray / minimize to tray | No API exists | Not implemented in the web build; planned for the optional Tauri wrapper |
 | Window always-on-top | Partial | Document Picture-in-Picture (Chromium 116+), with a draggable in-page fallback |
 | Global hotkey (works when unfocused) | No API exists | In-window shortcuts only (Space, Ctrl+1, Ctrl+2), labeled as such in the UI |
 | Change screen brightness | No API exists | A visual dimming overlay, labeled as *visual* dimming |
@@ -115,14 +114,17 @@ docs/                      design notes, demo script, submission material
 
 ## Deploy it yourself
 
-Any static host works, because there is nothing to build:
+There is nothing to build, so any static host works.
 
 ```bash
-git init && git add . && git commit -m "DeskRhythm"
-git push -u origin main      # then: Settings → Pages → Branch: main / (root)
+git clone https://github.com/zhichensiyu/deskrhythm.git
+cd deskrhythm
+node serve.cjs          # http://127.0.0.1:8848
 ```
 
-GitHub Pages gives you `https://<user>.github.io/deskrhythm/`. On https the PWA layer switches itself on — installable, offline-capable, with working system notifications. On `file://` that layer stays off, and the file makes no requests at all.
+To publish from your own account: fork this repo, then **Settings → Pages → Deploy from a branch → `main` / `(root)`**. About a minute later it is live at `https://<your-user>.github.io/deskrhythm/`.
+
+On https the PWA layer switches itself on — installable, offline-capable, with working system notifications. On `file://` that layer stays off, and the file makes no requests at all.
 
 ## Roadmap
 

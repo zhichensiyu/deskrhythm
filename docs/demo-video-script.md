@@ -87,7 +87,7 @@
 | 切到右上角语言开关，中文界面出现。 | "It's bilingual — English and Chinese, from the same file." |
 | 定格全景 + 标题。 | "No install, no account, no cloud. Your data never leaves the browser. DeskRhythm — the workstation that remembers you're a person." |
 
-**屏幕大字**：`DeskRhythm · 191 KB · github.com/<you>/deskrhythm`
+**屏幕大字**：`DeskRhythm · 191 KB · github.com/zhichensiyu/deskrhythm`
 
 ---
 
