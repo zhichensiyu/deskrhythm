@@ -157,7 +157,88 @@ html · css · javascript · web-audio-api · canvas · localstorage · notifica
 
 ---
 
-## 8. 可能被追问的问题（视频里可以主动答）
+## 8. Step 4「Additional Details」（Devpost 官方字段，必填）
+
+> 来源：Devpost 帮助中心 [Know Your Submission Steps](https://help.devpost.com/article/126-know-your-submission-steps)（2026-08-12 更新）。官方原文写明：这几项是**示例**，各赛事表单会不同——所以以你屏幕上实际出现的字段为准。
+
+### 8.1 Submitter Type（提交者类型）\*
+
+选 **Individual**（个人）。你是单人参赛，`@zhichensiyu` 一个账号提交，团队页不用加人。
+
+### 8.2 Countries of Residence（居住国家）\*
+
+选 **China**。注意：这是"居住国"，不是国籍；按你实际所在地填。
+
+### 8.3 Category（类别）\*
+
+本赛事主题是 `Open Ended / Beginner Friendly / Low-No Code`。若表单给出的是这三项，选 **Open Ended**（另两个是受众标签，不是作品分类）。若它给的是自己的分类列表，选最接近 **Productivity / Health & Wellness / Developer Tools** 的那一项。
+
+### 8.4 URL to your code repository \*
+
+```
+https://github.com/zhichensiyu/deskrhythm
+```
+
+同时确认旁边两个勾选项：
+- **MIT License** —— 已满足，`LICENSE` 文件在仓库根目录，GitHub 已自动识别。
+- **Publicly available** —— 已满足，仓库是 public，未登录也能打开。
+
+### 8.5 Explanation of how you improved your project during the hackathon \*
+
+这是**最容易写砸**的一栏：评委想看的是"你这个赛事期间真的动手改了什么"，不是"我的产品多好"。诚实版（我们确实是从零写的）：
+
+```
+DeskRhythm was built from scratch inside the hackathon window — the first
+commit is dated 4 December 2026, and every line in index.html was written
+during the event.
+
+The build went through four rounds of self-review, each one triggered by
+something that broke when I actually used it:
+
+1. Timer accuracy. The first version decremented a counter once per second.
+   Switching tabs throttled the timer and it drifted. I replaced it with a
+   stored end timestamp rendered by requestAnimationFrame, so the countdown
+   is derived from wall-clock time and cannot drift, even after the tab is
+   backgrounded for ten minutes.
+
+2. Notification reliability. A single Notification call is not enough on a
+   page that may never have been interacted with. I added a three-layer
+   fallback — system notification, then an in-page toast, then a tab-title
+   flash — so a reminder is never silently lost.
+
+3. Audio. Shipping four and a half megabytes of noise samples would have
+   broken the single-file promise and added licensing exposure. I replaced
+   them with Web Audio synthesis: noise buffers through biquad filters plus
+   slow LFO modulation, about ten kilobytes of code for seven soundscapes
+   that never loop.
+
+4. Offline correctness. The chart was originally going to use a charting
+   library, which would have meant a CDN and made "works offline" false. I
+   wrote it on a raw canvas instead. Then I audited every network request on
+   page load and removed the remaining external ones, so the only requests
+   the page makes are for its own files.
+
+I also added a PWA manifest and service worker, English/Chinese switching
+across the whole interface, and a Mini Focus picture-in-picture window —
+each one added after testing the previous build and finding the gap.
+```
+
+（约 1,800 字符。若表单限 1,000 字符以内，删掉第 4 点保留 1–3，仍然成立。）
+
+### 8.6 Developer account ID / Feedback about the required developer tools
+
+本赛事没有指定必须使用的开发工具（无 sponsor SDK），这两项**很可能不出现**。如果真的出现：
+
+- **Developer account ID**：填 `N/A — no sponsor SDK required`。不要去注册无关账号凑数。
+- **Feedback**：一句话即可，例如 `No sponsor tooling was required, so there was nothing to evaluate. The Devpost submission flow itself was clear.`
+
+### 8.7 File Upload（若出现）
+
+**不要上传 zip**。我们的卖点就是"点链接就能用"，传压缩包反而让评委多一步。留空，靠 `Try it out` 链接。
+
+---
+
+## 9. 可能被追问的问题（视频里可以主动答）
 
 | 英文问题（评委可能问） | 你的回答要点 |
 |---|---|

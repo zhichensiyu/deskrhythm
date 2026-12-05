@@ -51,7 +51,7 @@
 <body>
 <header>
   <h1>DeskRhythm · Devpost Kit</h1>
-  <p>Tap Copy, paste into the matching Devpost field. Plain text — no Markdown.</p>
+  <p>Tap Copy, paste into the matching Devpost field. Plain text — no Markdown symbols to leak through.</p>
   <div class="bar">
     <a href="https://devpost.com/submit-to/27499/silicon-valley-buildathon/manage/submissions" target="_blank" rel="noopener">Open Devpost ↗</a>
     <a href="https://zhichensiyu.github.io/deskrhythm/" target="_blank" rel="noopener">Live app ↗</a>
@@ -72,7 +72,7 @@
   </section>
   
   <section class="card">
-    <div class="row"><h2>2 · Elevator pitch</h2><button class="copy" data-for="f-pitch">Copy</button></div>
+    <div class="row"><h2>2 · Project tagline</h2><button class="copy" data-for="f-pitch">Copy</button></div>
     <p class="note">Devpost caps this field — paste as one paragraph.</p>
     <pre id="f-pitch">One 191 KB HTML file that runs your workday: a Pomodoro timer, seven synthesized soundscapes, and a three-stage standing reminder. No install, no account, no network.</pre>
     <div class="meta"><span>166 chars</span><span>26 words</span></div>
@@ -116,7 +116,7 @@ Image 3: Seven soundscapes synthesized live in the browser. Zero audio files, ze
 Image 4: The three-stage sitting reminder ends in a one-minute desk-stretch guide, not a popup.</pre>
   </section>
 
-  <p class="note" style="padding:4px 4px 10px">↓ The three boxes Devpost asks for next are <b>Built with</b>, <b>Try it out</b>, then the long story. Each story section has its own editor — paste them one at a time.</p>
+  <p class="note" style="padding:4px 4px 10px">↓ Devpost's official form order is: Tagline → Thumbnail → Story → Built with → Try it out → Gallery → Video → <b>then Step 4</b> (submitter type, country, category, repo URL, and the improvement write-up). Paste each box one at a time.</p>
 
   
   <section class="card">
@@ -210,6 +210,70 @@ Say the limitation out loud. Every honest constraint in the About panel made the
 • Time-of-day aware presets: deep work in the morning, low-stimulation sound after lunch.
 • An anonymized team wellbeing dashboard for on-prem deployment — aggregate focus and standing trends only, never individual records. The privacy stance is the product; it would be strange to sell it away.</pre>
     <div class="meta"><span>608 chars</span><span>102 words</span></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>7 · Step 4 · Submitter Type</h2><button class="copy" data-for="f-sub">Copy</button></div>
+    <p class="note">Radio / dropdown field.</p>
+    <pre id="f-sub">Individual</pre>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>8 · Step 4 · Country of Residence</h2><button class="copy" data-for="f-country">Copy</button></div>
+    <p class="note">This is where you live, not your nationality.</p>
+    <pre id="f-country">China</pre>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>9 · Step 4 · Category</h2><button class="copy" data-for="f-cat">Copy</button></div>
+    <p class="note">If the form only offers the event themes, pick Open Ended.</p>
+    <pre id="f-cat">Open Ended</pre>
+  </section>
+
+  
+  <section class="card">
+    <div class="row"><h2>10 · Step 4 · How you improved it during the hackathon</h2><button class="copy" data-for="f-explain">Copy</button></div>
+    <p class="note">Judges read this one closely — it is about what you changed, not how good the product is.</p>
+    <pre id="f-explain">DeskRhythm was built from scratch inside the hackathon window — the first
+commit is dated 4 December 2026, and every line in index.html was written
+during the event.
+
+The build went through four rounds of self-review, each one triggered by
+something that broke when I actually used it:
+
+1. Timer accuracy. The first version decremented a counter once per second.
+   Switching tabs throttled the timer and it drifted. I replaced it with a
+   stored end timestamp rendered by requestAnimationFrame, so the countdown
+   is derived from wall-clock time and cannot drift, even after the tab is
+   backgrounded for ten minutes.
+
+2. Notification reliability. A single Notification call is not enough on a
+   page that may never have been interacted with. I added a three-layer
+   fallback — system notification, then an in-page toast, then a tab-title
+   flash — so a reminder is never silently lost.
+
+3. Audio. Shipping four and a half megabytes of noise samples would have
+   broken the single-file promise and added licensing exposure. I replaced
+   them with Web Audio synthesis: noise buffers through biquad filters plus
+   slow LFO modulation, about ten kilobytes of code for seven soundscapes
+   that never loop.
+
+4. Offline correctness. The chart was originally going to use a charting
+   library, which would have meant a CDN and made "works offline" false. I
+   wrote it on a raw canvas instead. Then I audited every network request on
+   page load and removed the remaining external ones, so the only requests
+   the page makes are for its own files.
+
+I also added a PWA manifest and service worker, English/Chinese switching
+across the whole interface, and a Mini Focus picture-in-picture window —
+each one added after testing the previous build and finding the gap.</pre>
+    <div class="meta"><span>1771 chars</span><span>284 words</span></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>11 · Step 4 · Developer account ID</h2><button class="copy" data-for="f-dev">Copy</button></div>
+    <p class="note">Only if the field actually appears. Do not sign up for unrelated accounts.</p>
+    <pre id="f-dev">N/A — no sponsor SDK required</pre>
   </section>
 
   <footer>Generated from docs/devpost-submission.md · plain text, Markdown stripped</footer>
