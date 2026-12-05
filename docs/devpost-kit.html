@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>DeskRhythm — Devpost Submission Kit</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#2b3441;--fg:#e6edf3;--dim:#8b949e;--ok:#3fb950;--accent:#58a6ff;--tag:#1f6feb22}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:0 0 64px;background:var(--bg);color:var(--fg);
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{position:sticky;top:0;z-index:9;padding:10px 16px 8px;background:#0d1117ee;
+         backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:16px;letter-spacing:-.2px}
+  header p{margin:2px 0 0;font-size:12px;color:var(--dim)}
+  .bar{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .bar::-webkit-scrollbar{display:none}
+  .bar a{flex:0 0 auto;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;
+         font-size:13px;color:var(--fg);text-decoration:none;background:#1c2128}
+  .wrap{padding:16px 14px;max-width:760px;margin:0 auto}
+  .step{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;
+        background:var(--tag);border:1px solid #1f6feb55;border-radius:12px;font-size:14px}
+  .step b{color:var(--accent);flex:0 0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        margin-bottom:14px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
+  .row h2{margin:0;font-size:15px;font-weight:600;flex:1;letter-spacing:-.1px}
+  .note{margin:0 14px 8px;font-size:12.5px;color:var(--dim);line-height:1.5}
+  button.copy{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid #2f81f7;
+              background:#238636;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;
+              min-width:78px;transition:background .15s,border-color .15s}
+  button.copy:active{transform:scale(.96)}
+  button.copy.done{background:#23863680;border-color:var(--ok);color:#daffdf}
+  pre{margin:0 14px 0;padding:12px;background:#0b0f14;border:1px solid #21262d;border-radius:10px;
+      font:13.5px/1.62 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;
+      word-break:break-word;max-height:44vh;overflow:auto;color:#c9d1d9}
+  .meta{display:flex;gap:14px;padding:8px 14px 12px;font-size:12px;color:var(--dim)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+  .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:#1f2937;border:1px solid #374151;
+        font-size:12.5px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
+  .chip:active{background:#374151}
+  footer{padding:8px 18px 0;font-size:12px;color:var(--dim);text-align:center}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,26px);z-index:99;
+         padding:11px 20px;border-radius:11px;background:var(--ok);color:#04140a;
+         font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.22s}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (min-width:720px){ pre{max-height:none} }
+</style>
+</head>
+<body>
+<header>
+  <h1>DeskRhythm · Devpost Kit</h1>
+  <p>Tap Copy, paste into the matching Devpost field. Plain text — no Markdown.</p>
+  <div class="bar">
+    <a href="https://devpost.com/submit-to/27499/silicon-valley-buildathon/manage/submissions" target="_blank" rel="noopener">Open Devpost ↗</a>
+    <a href="https://zhichensiyu.github.io/deskrhythm/" target="_blank" rel="noopener">Live app ↗</a>
+    <a href="https://github.com/zhichensiyu/deskrhythm" target="_blank" rel="noopener">Repo ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="step"><b>1</b><div>Paste fields <b>in the order shown</b>. Devpost saves a draft automatically — you can leave and come back.</div></div>
+  <div class="step"><b>2</b><div>Upload the thumbnail and the four screenshots <b>before</b> the story, or the gallery resets its order.</div></div>
+
+  
+  <section class="card">
+    <div class="row"><h2>1 · Project name</h2><button class="copy" data-for="f-name">Copy</button></div>
+    
+    <pre id="f-name">DeskRhythm</pre>
+    <div class="meta"><span>10 chars</span><span>1 words</span></div>
+  </section>
+  
+  <section class="card">
+    <div class="row"><h2>2 · Elevator pitch</h2><button class="copy" data-for="f-pitch">Copy</button></div>
+    <p class="note">Devpost caps this field — paste as one paragraph.</p>
+    <pre id="f-pitch">One 191 KB HTML file that runs your workday: a Pomodoro timer, seven synthesized soundscapes, and a three-stage standing reminder. No install, no account, no network.</pre>
+    <div class="meta"><span>166 chars</span><span>26 words</span></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>3 · Links</h2></div>
+    <div class="note">Try it out (Website URL)</div>
+    <div class="row" style="padding-top:0"><pre id="f-link0" style="margin-bottom:12px">https://zhichensiyu.github.io/deskrhythm/</pre>
+    <button class="copy" data-for="f-link0">Copy</button></div><div class="note">GitHub repository</div>
+    <div class="row" style="padding-top:0"><pre id="f-link1" style="margin-bottom:12px">https://github.com/zhichensiyu/deskrhythm</pre>
+    <button class="copy" data-for="f-link1">Copy</button></div><div class="note">Live screenshot (for gallery)</div>
+    <div class="row" style="padding-top:0"><pre id="f-link2" style="margin-bottom:12px">https://zhichensiyu.github.io/deskrhythm/assets/screenshot-en.png</pre>
+    <button class="copy" data-for="f-link2">Copy</button></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>4 · Built with</h2><button class="copy" data-for="f-tags">Copy all</button></div>
+    <p class="note">Add these one by one in the "Built with" tag box, or paste the whole block.</p>
+    <div class="chips"><span class="chip" data-chip="html">html</span><span class="chip" data-chip="css">css</span><span class="chip" data-chip="javascript">javascript</span><span class="chip" data-chip="web-audio-api">web-audio-api</span><span class="chip" data-chip="canvas">canvas</span><span class="chip" data-chip="localstorage">localstorage</span><span class="chip" data-chip="notification-api">notification-api</span><span class="chip" data-chip="picture-in-picture">picture-in-picture</span><span class="chip" data-chip="pwa">pwa</span></div>
+    <pre id="f-tags" style="margin-bottom:12px">html
+css
+javascript
+web-audio-api
+canvas
+localstorage
+notification-api
+picture-in-picture
+pwa</pre>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>5 · Gallery captions</h2><button class="copy" data-for="f-caps">Copy all</button></div>
+    <p class="note">Order: full workspace → focus mode → soundscape → standing reminder.</p>
+    <pre id="f-caps">Image 1: The full workspace: timer, soundscape mixer, standing reminder, tasks and 7-day chart on one screen.
+
+Image 2: Focus mode — the countdown lives in the tab title, so you never switch windows to check it.
+
+Image 3: Seven soundscapes synthesized live in the browser. Zero audio files, zero downloads, zero loop seams.
+
+Image 4: The three-stage sitting reminder ends in a one-minute desk-stretch guide, not a popup.</pre>
+  </section>
+
+  <p class="note" style="padding:4px 4px 10px">↓ The three boxes Devpost asks for next are <b>Built with</b>, <b>Try it out</b>, then the long story. Each story section has its own editor — paste them one at a time.</p>
+
+  
+  <section class="card">
+    <div class="row"><h2>6.1 · Inspiration</h2><button class="copy" data-for="s0">Copy</button></div>
+    
+    <pre id="s0">Everyone who works at a desk knows the shape of a bad day. You sit down intending to do four hours of real work, and by 6pm you have attended eleven meetings, answered ninety messages, and stood up twice — once for lunch and once because your back finally complained.
+
+The tools that exist for this are all single-purpose. A Pomodoro app for focus. A break reminder for your body. An ambient sound app for the open-plan noise. Three apps, three accounts, three notification permissions, 40 to 80 MB each. And here is the joke: switching between the three apps is itself a distraction. The moment you alt-tab to start a focus session, you have already broken focus.
+
+So we asked a different question. Not "what feature is missing from Pomodoro apps?" but "what if the whole workday rhythm lived in one file you could just… open?"</pre>
+    <div class="meta"><span>828 chars</span><span>147 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.2 · What it does</h2><button class="copy" data-for="s1">Copy</button></div>
+    
+    <pre id="s1">DeskRhythm is a single 191 KB HTML file. Double-click it and you have:
+
+A workstation Pomodoro timer. 25 / 5 / 20-minute cycles, four rounds to a long break, every duration editable. The remaining time is written into the browser tab title — the smallest possible glance, with no window switching. No modal dialogs, ever.
+
+Seven soundscapes, synthesized live. White, pink and brown noise, rain, café murmur, fan, ocean. Not audio files — Web Audio graphs of noise generators, biquad filters and slow LFOs. Any combination at any volume, with a live spectrum. Three one-click presets (Deep Work, Meeting Prep, Creative Sprint), and your last mix is restored automatically the next time you start focusing.
+
+A three-stage sitting reminder. Two minutes before your limit, a soft hint fades into the corner — no focus steal, no sound, no modal. At the limit, a real notification. Then you choose: snooze five minutes, snooze ten, or stand up. Standing up opens a one-minute desk-stretch guide with four steps and a countdown. The philosophy: interruption is a design failure; escalation is not.
+
+A task list that knows what you just did. Every completed Pomodoro is credited to the task you marked as current, so the end of the day produces an answer to "what did I actually do?"
+
+A seven-day chart of focus minutes and Pomodoros, drawn on a raw &lt;canvas&gt; — because a chart library would have meant a CDN, and a CDN would have meant a lie about working offline.
+
+Plus a 4-4-6 breathing ring for the one-minute break (so the break isn't a phone break), an always-on-top Picture-in-Picture timer for when you're working in another window, a visual dimming overlay for late shifts, in-window keyboard shortcuts, and a built-in two-minute guided tour for first-time visitors.
+
+The whole thing is bilingual — English and Chinese, switched from the header.</pre>
+    <div class="meta"><span>1845 chars</span><span>308 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.3 · How we built it</h2><button class="copy" data-for="s2">Copy</button></div>
+    
+    <pre id="s2">Vanilla JavaScript. No framework, no bundler, no package.json, no dependencies of any kind. That constraint is the product.
+
+Six layers inside one &lt;script&gt;: a storage facade, a drift-compensated timing engine, a Web Audio graph, a sitting scheduler, a renderer of plain DOM template strings, and a guided-tour state machine. One state object, one direction: action -&gt; state -&gt; render.
+
+Four decisions did most of the work:
+
+1. Countdowns store an end timestamp, never a counter. endAt - Date.now(), recomputed every frame. Background tabs get their timers throttled to roughly one tick per minute, so a decrementing counter silently loses minutes. A timestamp cannot drift.
+
+2. The sound is synthesized, not sampled. Our first plan was seven Base64-encoded audio loops. The arithmetic killed it: 30 seconds at 128 kbps is ~480 KB per track, ~3.4 MB for seven, ~4.5 MB once Base64 inflates it by a third — and a 30-second loop has an audible seam. A noise generator with a biquad filter and an LFO is about 10 KB of code, never repeats, and can be modulated in real time.
+
+3. Notifications get three layers of fallback. System notification -&gt; in-page toast -&gt; flashing tab title. On file:// Chromium usually refuses Notification.requestPermission() outright, so the fallback path was not optional; it had to be the primary path.
+
+4. We deleted the CDN. The original spec said "works offline" and "uses Tailwind and Chart.js" in the same paragraph. Those cannot both be true. Hand-written CSS is about 8 KB; the chart is about 120 lines of Canvas. Verify it in five seconds: open the downloaded file, DevTools -&gt; Network, reload — the panel stays empty, because the document is already on your disk. Then switch off Wi-Fi and reload again.</pre>
+    <div class="meta"><span>1737 chars</span><span>289 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.4 · Challenges we ran into</h2><button class="copy" data-for="s3">Copy</button></div>
+    
+    <pre id="s3">The arithmetic of "small". The original brief promised under 2 MB with seven embedded audio tracks. Seven tracks and under 2 MB are mutually exclusive — that's not an implementation problem, it's a spreadsheet problem. We found it before writing the audio layer, which is the only reason we didn't discover it in the demo.
+
+Making a reminder that doesn't feel like a reminder. Our first sitting reminder was a notification at the limit. It worked, and we hated it: it always arrived mid-sentence. The fix was not a better notification, it was a ramp — a hint so quiet you could ignore it, a snooze so you never had to argue with the software, and a stretch guide so standing up isn't just "stop working for a second."
+
+The browser sandbox, honestly. System tray, always-on-top, global hotkeys, screen brightness — a web page cannot do these, and we could have faked around the edges. Instead we implemented the closest real thing (Document Picture-in-Picture for always-on-top, a visual dimming overlay for brightness, in-window shortcuts), labeled each limitation inside the About panel, and documented it in the README. Judges should not have to discover our gaps; we should have already told them.
+
+Telling the truth in the UI. On file://, notifications fail silently and audio needs a user gesture to start. Both are invisible to a user and both look like bugs. We surfaced both: a notification status chip that reads "not authorized" instead of pretending, and a "click to enable sound" state.</pre>
+    <div class="meta"><span>1498 chars</span><span>252 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.5 · Accomplishments that we're proud of</h2><button class="copy" data-for="s4">Copy</button></div>
+    
+    <pre id="s4">• 191 KB, and nothing external to fetch. Verified, not claimed: http://, https://, &lt;link&gt;, src=, @import, fetch( — all zero occurrences in the file. Open the downloaded file, hit reload with DevTools open, and the network panel stays empty.
+• Seven genuinely different soundscapes from about 10 KB of code, with no audio files and no licensing exposure.
+• A timer that is honest about time. Leave the tab for ten minutes and come back to a countdown that is still correct to within a second.
+• A reminder the user can argue with. Snooze was the feature that made the product pleasant rather than correct.
+• A failure mode we designed for instead of hiding. The notification fallback chain means the product never silently stops telling you things.
+• Bilingual from the same file, chosen by browser language with a one-click override.</pre>
+    <div class="meta"><span>833 chars</span><span>143 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.6 · What we learned</h2><button class="copy" data-for="s5">Copy</button></div>
+    
+    <pre id="s5">A constraint you enforce is worth more than a feature you add. Every "no" — no framework, no CDN, no audio files, no backend — removed a class of bug and a class of excuse.
+
+Compute the budget before you build the feature. The Base64 audio plan died to one multiplication. Finding that in a text editor took ten minutes; finding it after building the mixer would have taken a day.
+
+Interruption is a design failure, escalation is not. Users don't hate being reminded; they hate being ambushed. The ramp — hint, then notify, then act — is the actual product.
+
+Say the limitation out loud. Every honest constraint in the About panel made the rest of the product more believable, not less.</pre>
+    <div class="meta"><span>686 chars</span><span>123 words</span></div>
+  </section>
+  <section class="card">
+    <div class="row"><h2>6.7 · What's next for DeskRhythm</h2><button class="copy" data-for="s6">Copy</button></div>
+    
+    <pre id="s6">• A desktop build (Tauri) for the four things a browser genuinely cannot do — system tray, true always-on-top, global hotkeys, real brightness control — as an optional 3–8 MB binary rather than the default.
+• Export and import of your history as JSON, plus a weekly summary card you can send to your future self.
+• Time-of-day aware presets: deep work in the morning, low-stimulation sound after lunch.
+• An anonymized team wellbeing dashboard for on-prem deployment — aggregate focus and standing trends only, never individual records. The privacy stance is the product; it would be strange to sell it away.</pre>
+    <div class="meta"><span>608 chars</span><span>102 words</span></div>
+  </section>
+
+  <footer>Generated from docs/devpost-submission.md · plain text, Markdown stripped</footer>
+</div>
+<div id="toast">Copied</div>
+
+<script>
+(function () {
+  var toast = document.getElementById('toast'), t;
+  function pop(msg) {
+    toast.textContent = msg || 'Copied';
+    toast.classList.add('on');
+    clearTimeout(t);
+    t = setTimeout(function () { toast.classList.remove('on'); }, 1300);
+  }
+  function fallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); pop(); } catch (e) { pop('Select the text manually'); }
+    document.body.removeChild(ta);
+  }
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { pop(); }, function () { fallback(text); });
+    } else { fallback(text); }
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('button.copy');
+    if (btn) {
+      var el = document.getElementById(btn.dataset.for);
+      if (!el) return;
+      copy(el.textContent);
+      btn.classList.add('done');
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.classList.remove('done'); btn.textContent = (btn.dataset.for === 'f-tags') ? 'Copy all' : 'Copy'; }, 1400);
+      return;
+    }
+    var chip = e.target.closest('.chip');
+    if (chip) { copy(chip.dataset.chip); pop('Copied: ' + chip.dataset.chip); }
+  });
+})();
+</script>
+</body>
+</html>

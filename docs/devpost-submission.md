@@ -15,11 +15,13 @@ DeskRhythm
 
 ---
 
-## 2. Elevator pitch / tagline（约 200 字符，会显示在项目卡片上）
+## 2. Elevator pitch / tagline（会显示在项目卡片上，**控制在 200 字符内**）
 
 ```
-One 191 KB HTML file that runs your workday's rhythm: a Pomodoro timer, seven synthesized soundscapes, and a three-stage standing reminder. No install, no account, no network — your data never leaves the browser.
+One 191 KB HTML file that runs your workday: a Pomodoro timer, seven synthesized soundscapes, and a three-stage standing reminder. No install, no account, no network.
 ```
+
+（166 字符。若表单允许更长，可用加长版：`...No install, no account, no network — your data never leaves the browser.` = 187 字符）
 
 ---
 
@@ -55,7 +57,6 @@ notification-api
 picture-in-picture
 pwa
 ```
-
 ---
 
 ## 6. Links

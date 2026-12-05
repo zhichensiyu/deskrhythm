@@ -44,7 +44,7 @@ git push
 
 仓库 → **Settings → Pages** → Source 选 `Deploy from a branch` → Branch `main` / `/ (root)` → Save。
 
-约 1 分钟后访问：`https://<你的用户名>.github.io/deskrhythm/`
+约 1 分钟后访问：`https://zhichensiyu.github.io/deskrhythm/`　✅ 已开通并验证（HTTP 200，PWA 已注册）
 
 **这一条非常重要**：
 - 在线链接让评委**点开就能用**，不用下载。
