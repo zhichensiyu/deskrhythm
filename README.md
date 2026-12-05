@@ -11,7 +11,7 @@ No backend · No account · No install · **No CDN, no analytics, no API calls**
 </div>
 
 <div align="center">
-<img src="assets/screenshot-en.png" alt="DeskRhythm — Pomodoro timer, Web Audio soundscape mixer, standing reminder, task list and 7-day chart on one screen" width="760">
+<img src="assets/shot-1-overview.png" alt="DeskRhythm — Pomodoro timer, Web Audio soundscape mixer, standing reminder and task list on one screen" width="760">
 </div>
 
 ---

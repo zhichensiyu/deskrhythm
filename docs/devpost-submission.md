@@ -33,14 +33,21 @@ One 191 KB HTML file that runs your workday: a Pomodoro timer, seven synthesized
 
 ---
 
-## 4. Gallery images（建议 4 张，顺序如下）
+## 4. Gallery images（6 张，全部精确 3:2，2880×1920）
 
-| 顺序 | 文件 | 说明文字（英文，可作 caption） |
-|---|---|---|
-| 1 | `assets/screenshot-en.png` | The full workspace: timer, soundscape mixer, standing reminder, tasks and 7-day chart on one screen. |
-| 2 | `assets/screenshot-focus.png` | Focus mode — the countdown lives in the tab title, so you never switch windows to check it. |
-| 3 | `assets/screenshot-audio.png` | Seven soundscapes synthesized live in the browser. Zero audio files, zero downloads, zero loop seams. |
-| 4 | `assets/screenshot-stand.png` | The three-stage sitting reminder ends in a one-minute desk-stretch guide, not a popup. |
+Devpost 的缩略图要求「3:2 比例、≤5 MB」。为了让图库和缩略图比例一致、不会被裁切变形，**所有截图统一按 1440×960 视口（精确 3:2）重新截取**，2 倍像素密度导出为 2880×1920。旧的 1440×900（16:10）版本已删除。
+
+| 顺序 | 文件 | 体积 | 说明文字（英文，可作 caption） |
+|---|---|---|---|
+| 1 | `assets/shot-1-overview.png` | 761 KB | The full workspace: timer, soundscape mixer, standing reminder and task list on one screen. |
+| 2 | `assets/shot-2-focus.png` | 759 KB | Focus mode — the countdown lives in the tab title, so you never switch windows to check it. |
+| 3 | `assets/shot-3-audio.png` | 801 KB | Seven soundscapes synthesized live in the browser. Zero audio files, zero downloads, zero loop seams. |
+| 4 | `assets/shot-4-stand.png` | 742 KB | The three-stage sitting reminder ends in a one-minute desk-stretch guide, not a popup. |
+| 5 | `assets/shot-5-chart.png` | 929 KB | Seven days of focus minutes and Pomodoros, drawn on a raw canvas — no charting library, no CDN. |
+| 6 | `assets/shot-6-zh.png` | 756 KB | Fully bilingual: the same file, switched to Chinese from the header. |
+| — | `assets/thumbnail-3x2.png` | 61 KB | **Thumbnail**（Step 2 单独上传，1200×800，3:2） |
+
+> 截图在 1440×960 下只显示首屏，7 天图表位于折叠线以下，所以第 5 张是滚动到图表位置单独截的——不是拼图，也不是伪造。
 
 ---
 

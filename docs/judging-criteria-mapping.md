@@ -76,7 +76,7 @@ This is where the submission is strongest, because every claim is checkable in u
 | **Bilingual with a one-click toggle**, chosen automatically from the browser language. |
 | **Honest UI**: the notification chip reads "not authorized" instead of pretending; the dimming control is labeled *visual* dimming; the shortcuts are labeled *window-focused only*. |
 
-Screenshots: `assets/screenshot-en.png`, `assets/screenshot-focus.png`, `assets/screenshot-audio.png`, `assets/screenshot-stand.png`.
+Screenshots: `assets/shot-1-overview.png`, `assets/shot-2-focus.png`, `assets/shot-3-audio.png`, `assets/shot-4-stand.png`, `assets/shot-5-chart.png`, `assets/shot-6-zh.png` (all 2880×1920, exactly 3:2).
 
 ---
 
