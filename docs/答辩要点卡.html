@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>答辩要点卡 · 工位专注小助手</title>
+<style>
+:root{--ink:#1b1f2a;--sub:#5b6478;--line:#e2e6ee;--accent:#c2410c;--bg:#fff;--soft:#f7f8fb;}
+*{box-sizing:border-box;}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+body{margin:0;background:var(--soft);color:var(--ink);
+ font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;
+ font-size:14.5px;line-height:1.85;}
+.page{max-width:900px;margin:0 auto;background:var(--bg);padding:56px 64px 72px;
+ box-shadow:0 2px 24px rgba(20,26,40,.08);}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px;letter-spacing:.5px;}
+h1::after{content:"";display:block;width:64px;height:4px;border-radius:2px;background:var(--accent);margin-top:16px;}
+h2{font-size:21px;margin:40px 0 14px;padding-left:12px;border-left:5px solid var(--accent);line-height:1.4;}
+h3{font-size:16.5px;margin:26px 0 10px;color:#243049;}
+h4{font-size:15px;margin:20px 0 8px;color:#243049;}
+p{margin:10px 0;}
+strong{color:#0f1420;}
+a{color:var(--accent);word-break:break-all;}
+code{font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:.9em;background:#eef1f7;
+ padding:1.5px 6px;border-radius:5px;color:#9a3412;}
+pre{background:#12151d;color:#d7dde9;padding:16px 18px;border-radius:10px;overflow-x:auto;line-height:1.65;
+ font-size:12.5px;margin:14px 0;}
+pre code{background:none;color:inherit;padding:0;font-size:inherit;}
+blockquote{margin:18px 0;padding:14px 18px;background:#fff7ed;border-left:4px solid #fb923c;border-radius:0 8px 8px 0;}
+blockquote p{margin:4px 0;color:#7c2d12;}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;line-height:1.6;
+ background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:8px;overflow:hidden;}
+th{background:#f1f4fa;text-align:left;font-weight:600;color:#1e293b;padding:9px 12px;border-bottom:2px solid var(--line);}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+tbody tr:nth-child(even){background:#fbfcfe;}
+ul,ol{margin:10px 0;padding-left:26px;}
+li{margin:5px 0;}
+hr{border:none;border-top:1px dashed var(--line);margin:32px 0;}
+ul.tasks{list-style:none;padding-left:4px;}
+li.task{display:flex;gap:8px;align-items:flex-start;}
+li.task .box{color:var(--accent);font-size:15px;line-height:1.7;}
+li.task.done{color:var(--sub);}
+.yes{color:#15803d;}.no{color:#b91c1c;}.warn{color:#b45309;}
+@media print{
+ body{background:#fff;font-size:10.5pt;}
+ .page{max-width:none;box-shadow:none;padding:0;}
+ h2{break-after:avoid;page-break-after:avoid;}
+ table,pre,blockquote{break-inside:avoid;page-break-inside:avoid;}
+ h2{break-before:auto;}
+}
+@media (max-width:760px){.page{padding:28px 20px;}body{font-size:14px;}h1{font-size:24px;}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>答辩要点卡 · 工位专注小助手</h1>
+<blockquote><p>上台前 3 分钟过一遍。<strong>目标：2 分钟内让评委记住一句话。</strong></p></blockquote>
+<hr>
+<h2>一、上台第一句（背下来）</h2>
+<blockquote><p>"上班族一天有 8 小时在工位，但<strong>专注、健康、环境</strong>这三件事，现在要靠三个不同的 App 来回切换——而切换本身，就是最大的分心源。我们做了一个文件，把它们收进同一个入口。"</p></blockquote>
+<hr>
+<h2>二、三个必说数字</h2>
+<table><thead><tr><th>数字</th><th>说什么</th><th>怎么证明</th></tr></thead><tbody><tr><td><strong>0</strong></td><td>请求数 0，无后端、无注册、断网全功能</td><td>现场 F12 → Network → 刷新</td></tr><tr><td><strong>191KB</strong></td><td>一个 HTML 文件，不到一张照片大</td><td>右键属性看大小</td></tr><tr><td><strong>100%</strong></td><td>数据 100% 留在本机 LocalStorage</td><td>不上传、无账号，删浏览器数据即清除</td></tr></tbody></table>
+<hr>
+<h2>三、功能讲述顺序（严格按此序，别乱）</h2>
+<ol><li><strong>番茄</strong>——"标题栏倒计时，抬眼就有答案，不用切窗口"（10 秒）</li><li><strong>白噪音</strong>——"七轨实时合成，零请求、永不循环、可混音"（15 秒）</li><li><strong>久坐</strong>——"提前 2 分钟角落软提醒 → 到点通知 → 说'再等等'就延后 → 起身给 1 分钟拉伸"（20 秒）</li><li><strong>联动</strong>——"番茄完成自动 +1 记到当前任务"（5 秒）</li><li><strong>数据</strong>——"近 7 天可视化，全在本机"（5 秒）</li></ol>
+<hr>
+<h2>四、如果只被给 30 秒</h2>
+<blockquote><p>"一个 191KB 的 HTML 文件，双击即用、断网可用、数据不出本机。它把工位最需要的三件事——番茄专注、久坐提醒、环境白噪音——收进同一个状态机：专注时自动放音轨，坐满 45 分钟三层递进提醒你起身并给一分钟拉伸，每个番茄自动记到当天任务上。技术上没有任何 CDN、没有任何后端，所以我们敢说断网全功能。"</p></blockquote>
+<hr>
+<h2>五、最可能被问的三问（答案已备）</h2>
+<table><thead><tr><th>问</th><th>一句话答</th></tr></thead><tbody><tr><td>为什么不做 App？</td><td>分发成本 0、体积 191KB 对 80MB、免签名公证；原生能力留了 v1.1 Tauri 轨道</td></tr><tr><td>断网真的能全用？</td><td>F12 看 Network，请求数 0 —— 连图表都是 Canvas 手绘的</td></tr><tr><td>白噪音合成的能好听？</td><td>合成永不循环、零版权风险；30 秒录音循环的接缝在安静环境里很明显</td></tr></tbody></table>
+<hr>
+<h2>六、诚实边界（主动说，反而加分）</h2>
+<blockquote><p>"托盘、全局热键、系统亮度这三样，纯浏览器够不着。我们没有假装能做——界面里如实标注，该用页内替代的就降级（置顶小窗用 Document PiP、调光用遮罩），并把原生封装列为可选发行轨道。"</p></blockquote>
+<p><strong>这句话的作用</strong>：把"缺陷"转成"工程诚实度"，比被追问时支吾强十倍。</p>
+<hr>
+<h2>七、演示前 60 秒检查表</h2>
+<ul class="tasks"><li class="task "><span class="box">☐</span>浏览器缩放 100%，窗口最大化</li><li class="task "><span class="box">☐</span>提前点过一次「开始专注」让音频上下文激活（避免现场首次点击无声）</li><li class="task "><span class="box">☐</span>通知权限已确认状态（被拒也没关系，toast 会兜底，别现场去改设置）</li><li class="task "><span class="box">☐</span>久坐阈值设为 10 秒的演示模式已就位</li><li class="task "><span class="box">☐</span>F12 Network 面板已打开并清空，随时可刷新自证 0 请求</li><li class="task "><span class="box">☐</span>系统音量 40%，别静音，也别震场</li><li class="task "><span class="box">☐</span>桌面只留交付文件夹，别让评委看到杂乱文件</li></ul>
+<hr>
+<h2>八、收尾金句（选一）</h2>
+<ul><li>"它不解决'你要不要专注'这个问题——它只保证，当你决定专注的时候，没有人打断你，也没有一个 App 让你先分心。"</li><li>"最好的效率工具，是让你忘记它的存在。所以我们把它做成了一个文件——不占内存、不联网、不打扰，只在你要起身的时候提醒你一句。"</li></ul>
+</div>
+</body>
+</html>

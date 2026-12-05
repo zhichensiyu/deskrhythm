@@ -1,0 +1,36 @@
+{
+  "name": "DeskRhythm — Workstation Focus Assistant",
+  "short_name": "DeskRhythm",
+  "description": "One HTML file that protects your focus, your posture and your sanity: a workstation Pomodoro timer, seven synthesized soundscapes, and a three-stage sitting reminder.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#101219",
+  "theme_color": "#ff8a3d",
+  "categories": ["productivity", "health", "utilities", "lifestyle"],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": []
+}

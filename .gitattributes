@@ -1,0 +1,16 @@
+# Normalize line endings; keep binaries untouched.
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+*.md text
+*.json text
+*.js text
+*.cjs text
+*.css text
+*.html text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary

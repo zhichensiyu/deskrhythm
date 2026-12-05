@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工位专注小助手 · 终版落地方案总结</title>
+<style>
+:root{--ink:#1b1f2a;--sub:#5b6478;--line:#e2e6ee;--accent:#c2410c;--bg:#fff;--soft:#f7f8fb;}
+*{box-sizing:border-box;}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+body{margin:0;background:var(--soft);color:var(--ink);
+ font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",system-ui,sans-serif;
+ font-size:14.5px;line-height:1.85;}
+.page{max-width:900px;margin:0 auto;background:var(--bg);padding:56px 64px 72px;
+ box-shadow:0 2px 24px rgba(20,26,40,.08);}
+h1{font-size:30px;line-height:1.35;margin:0 0 6px;letter-spacing:.5px;}
+h1::after{content:"";display:block;width:64px;height:4px;border-radius:2px;background:var(--accent);margin-top:16px;}
+h2{font-size:21px;margin:40px 0 14px;padding-left:12px;border-left:5px solid var(--accent);line-height:1.4;}
+h3{font-size:16.5px;margin:26px 0 10px;color:#243049;}
+h4{font-size:15px;margin:20px 0 8px;color:#243049;}
+p{margin:10px 0;}
+strong{color:#0f1420;}
+a{color:var(--accent);word-break:break-all;}
+code{font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:.9em;background:#eef1f7;
+ padding:1.5px 6px;border-radius:5px;color:#9a3412;}
+pre{background:#12151d;color:#d7dde9;padding:16px 18px;border-radius:10px;overflow-x:auto;line-height:1.65;
+ font-size:12.5px;margin:14px 0;}
+pre code{background:none;color:inherit;padding:0;font-size:inherit;}
+blockquote{margin:18px 0;padding:14px 18px;background:#fff7ed;border-left:4px solid #fb923c;border-radius:0 8px 8px 0;}
+blockquote p{margin:4px 0;color:#7c2d12;}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;line-height:1.6;
+ background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:8px;overflow:hidden;}
+th{background:#f1f4fa;text-align:left;font-weight:600;color:#1e293b;padding:9px 12px;border-bottom:2px solid var(--line);}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+tbody tr:nth-child(even){background:#fbfcfe;}
+ul,ol{margin:10px 0;padding-left:26px;}
+li{margin:5px 0;}
+hr{border:none;border-top:1px dashed var(--line);margin:32px 0;}
+ul.tasks{list-style:none;padding-left:4px;}
+li.task{display:flex;gap:8px;align-items:flex-start;}
+li.task .box{color:var(--accent);font-size:15px;line-height:1.7;}
+li.task.done{color:var(--sub);}
+.yes{color:#15803d;}.no{color:#b91c1c;}.warn{color:#b45309;}
+@media print{
+ body{background:#fff;font-size:10.5pt;}
+ .page{max-width:none;box-shadow:none;padding:0;}
+ h2{break-after:avoid;page-break-after:avoid;}
+ table,pre,blockquote{break-inside:avoid;page-break-inside:avoid;}
+ h2{break-before:auto;}
+}
+@media (max-width:760px){.page{padding:28px 20px;}body{font-size:14px;}h1{font-size:24px;}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>工位专注小助手 · 终版落地方案总结</h1>
+<blockquote><p><strong>一句话定位</strong>：为工位场景定制的「专注效率 + 办公健康」二合一纯前端工具 —— 一个 HTML 文件，双击即用，断网全功能，数据不出本机。</p><p><strong>版本</strong>：v1.0 终版落地　|　<strong>形态</strong>：单文件 Web App（可 PWA 安装）　|　<strong>依赖</strong>：零后端、零安装、零注册</p><p><strong>配套交付</strong>：<code>工位专注小助手.html</code>（可直接双击运行的原型成品）、<code>启动-体验版.bat</code>（可选，本地服务模式）</p></blockquote>
+<hr>
+<h2>0. 一页速览</h2>
+<table><thead><tr><th>项目</th><th>结论</th></tr></thead><tbody><tr><td>核心痛点</td><td>① 注意力被消息切碎 ② 久坐劳损无感知 ③ 环境噪音打断心流</td></tr><tr><td>解决方案</td><td>番茄计时 + 渐进久坐提醒 + 合成白噪音，三合一，一个入口</td></tr><tr><td>差异化</td><td>无后端 / 无注册 / 无联网 / 总体积 <strong>191KB</strong> / 数据 100% 留在本机</td></tr><tr><td>技术栈</td><td>原生 HTML + CSS + JS；Web Audio API；Canvas；Notification API；Document PiP</td></tr><tr><td>部署成本</td><td><strong>0 元 0 服务器</strong>，拷贝文件即可分发，Win / macOS 通吃</td></tr><tr><td>演示成本</td><td><strong>2 分钟</strong>走完全部核心价值，评委零学习成本</td></tr><tr><td>开发成本</td><td><strong>1.5–2 人日</strong>（单人），后续维护成本趋近于 0</td></tr><tr><td>关键技术校准</td><td>5 处原方案表述在浏览器沙箱下不可直接实现，已全部给出等价落地路径（见第 5 章）</td></tr></tbody></table>
+<p><strong>与原方案的三处升级</strong>（都是为了"真能落地"）：</p>
+<ol><li><strong>去掉全部 CDN</strong>。原方案声明"断网全功能可用"却又依赖 Tailwind、Chart.js 两个 CDN，两者互斥。终版改为全内联 + 手写 CSS + Canvas 原生绘图，离线成为可自证的事实。</li><li><strong>白噪音从 Base64 音频改为 Web Audio 实时合成</strong>。原方案 7 条音轨内嵌会让体积突破 4MB 且与"&lt; 2MB"矛盾；合成方案代码 &lt; 10KB，且音轨永不循环、可实时调参。</li><li><strong>补齐"做不到"的诚实边界</strong>。系统托盘、全局热键、系统亮度三类能力纯浏览器无法触达，方案给出降级实现 + v1.1 封装路径，避免答辩现场被追问崩盘。</li></ol>
+<hr>
+<h2>1. 产品定位与竞品差异</h2>
+<h3>1.1 定位</h3>
+<p>不做"又一个番茄钟"，而做<strong>工位这一个物理场景的全套节律管理</strong>：专注段（番茄）→ 起身段（久坐提醒 + 拉伸）→ 环境段（白噪音）三者共享同一套状态机与同一份本地数据，互相驱动。</p>
+<h3>1.2 竞品对比</h3>
+<table><thead><tr><th>维度</th><th>Forest</th><th>番茄土豆</th><th>Stretchly</th><th>Noisli</th><th><strong>本方案</strong></th></tr></thead><tbody><tr><td>专注计时</td><td><span class="yes">✅</span></td><td><span class="yes">✅</span></td><td><span class="no">❌</span></td><td><span class="no">❌</span></td><td><span class="yes">✅</span></td></tr><tr><td>久坐/起身提醒</td><td><span class="no">❌</span></td><td><span class="no">❌</span></td><td><span class="yes">✅</span></td><td><span class="no">❌</span></td><td><span class="yes">✅</span> 三层渐进</td></tr><tr><td>环境白噪音</td><td><span class="no">❌</span></td><td><span class="no">❌</span></td><td><span class="no">❌</span></td><td><span class="yes">✅</span></td><td><span class="yes">✅</span> 7 轨可混音</td></tr><tr><td>需要注册账号</td><td>需要</td><td>需要</td><td>不需要</td><td>需要</td><td><strong>不需要</strong></td></tr><tr><td>需要联网</td><td>部分</td><td>需要</td><td>不需要</td><td>需要</td><td><strong>不需要</strong></td></tr><tr><td>数据存放</td><td>云端</td><td>云端</td><td>本机</td><td>云端</td><td><strong>纯本机</strong></td></tr><tr><td>安装体积</td><td>40MB+</td><td>30MB+</td><td>80MB</td><td>网页/App</td><td><strong>191KB</strong></td></tr><tr><td>办公健康闭环</td><td>弱</td><td>无</td><td>仅提醒</td><td>无</td><td><strong>提醒→拉伸→统计</strong></td></tr></tbody></table>
+<p><strong>差异化的本质</strong>：别人是"一个功能一个软件"，用户要在 3 个 App 间来回切，切换成本本身就是分心源。本方案把三件事收进一个文件，<strong>切换成本 = 0</strong>。</p>
+<hr>
+<h2>2. 目标用户与场景映射</h2>
+<table><thead><tr><th>用户画像</th><th>典型痛点</th><th>对应功能</th><th>使用频次</th></tr></thead><tbody><tr><td>互联网/研发坐班族</td><td>一坐 4 小时不起身，颈椎腰椎报警</td><td>渐进久坐提醒 + 1 分钟拉伸</td><td>每 45min</td></tr><tr><td>需深度产出的策划/设计</td><td>被消息切碎，进不了心流</td><td>番茄 + 标题栏倒计时 + 免打扰小窗</td><td>每 25min</td></tr><tr><td>开放工位/嘈杂环境</td><td>人声、键盘声持续干扰</td><td>7 轨白噪音自由混音 + 场景预设</td><td>全天</td></tr><tr><td>学生 / 备考</td><td>久坐 + 拖延 + 环境干扰</td><td>番茄 + 待办联动 + 周度数据</td><td>全天</td></tr></tbody></table>
+<p><strong>核心场景闭环</strong>（这是演示要讲清的那一条线）：<code>坐下 → 选场景预设（音轨自动恢复）→ 启动番茄（标题栏倒计时，不打扰）→ 番茄完成（+1 记到当前任务）→ 45min 到点（软预警 → 起身）→ 拉伸 1 分钟 → 数据入账 → 周报可视化</code></p>
+<hr>
+<h2>3. 功能矩阵与优先级</h2>
+<h3>3.1 P0 · 核心闭环（必须演示，1 分钟内讲清）</h3>
+<table><thead><tr><th>#</th><th>功能</th><th>实现方式</th><th>验收标准</th></tr></thead><tbody><tr><td>1</td><td>工位番茄计时</td><td>25/5/4 轮后 20min 长休，三项均可自定义；用"目标时间戳 − 当前时间"计算，杜绝后台节流漂移</td><td>切到别的标签页 5 分钟回来，倒计时误差 &lt; 1s</td></tr><tr><td>2</td><td>标题栏倒计时</td><td>运行中 <code>document.title = "24:59 · 专注中"</code></td><td>最小化后任务栏可见剩余时间</td></tr><tr><td>3</td><td>阶段切换提示</td><td>三层降级：系统通知 → 页内 toast → 标题闪烁 + 轻提示音</td><td>无通知权限时仍能感知，且不弹模态框打断</td></tr><tr><td>4</td><td>完成量统计</td><td>localStorage 记今日/历史番茄数与专注分钟</td><td>刷新/重启浏览器数据不丢</td></tr><tr><td>5</td><td>7 轨白噪音</td><td>Web Audio 实时合成：白/粉/褐噪声、雨、人声底噪、风扇、海浪</td><td>断网可用；连续播放 30 分钟无卡顿、无循环接缝</td></tr><tr><td>6</td><td>多轨混音 + 独立音量</td><td>每轨独立 GainNode，主总线统一淡入淡出</td><td>同时开 3 轨，调任一轨音量其他轨不受影响</td></tr><tr><td>7</td><td>频谱可视化</td><td>AnalyserNode + Canvas 柱状频谱</td><td>拖动音量时频谱实时响应</td></tr><tr><td>8</td><td>专注自动恢复音轨</td><td>记住上次播放组合，进入专注段自动拉起</td><td>关闭页面重开，组合仍被记住</td></tr><tr><td>9</td><td>三层渐进久坐提醒</td><td>提前 2min 角落软预警 → 到点通知 → 延后/起身二选一</td><td>软预警绝不抢焦点、不遮挡正文</td></tr><tr><td>10</td><td>起身拉伸指引</td><td>1 分钟分步指引 + 倒计时（纯 CSS/emoji，无图片）</td><td>点"立即起身"后 1 步内出现指引</td></tr><tr><td>11</td><td>坐姿时长统计</td><td>当日累计坐姿分钟、起身次数</td><td>与番茄钟互不干扰，可同时计时</td></tr></tbody></table>
+<h3>3.2 P1 · 扩展增值（拉高完整度）</h3>
+<table><thead><tr><th>#</th><th>功能</th><th>实现方式</th><th>验收标准</th></tr></thead><tbody><tr><td>12</td><td>当日待办清单</td><td>增删改查 + 完成勾选 + 番茄数绑定当前任务</td><td>番茄完成自动给选中任务 +1，刷新不丢</td></tr><tr><td>13</td><td>三套场景预设</td><td>深度工作 / 会议准备 / 创意脑暴 = 音轨 + 音量的组合快照</td><td>一键切换 &lt; 300ms 完成音轨过渡</td></tr><tr><td>14</td><td>近 7 天可视化</td><td>Canvas 手绘柱状图（专注分钟 + 番茄数），高 DPI 适配</td><td>无数据日显示为 0 柱，tooltip 数值准确</td></tr><tr><td>15</td><td>桌面悬浮小窗</td><td>Document Picture-in-Picture 置顶小窗，显示计时 + 当前音轨</td><td>Chromium 116+ 可用；不支持则降级页内浮层并提示</td></tr><tr><td>16</td><td>全局快捷键</td><td>Space 启停、Ctrl+1 专注、Ctrl+2 休息</td><td>需 <code>preventDefault</code> 防滚动/切标签；界面标注"仅窗口聚焦时有效"</td></tr><tr><td>17</td><td>1 分钟休息小游戏</td><td>呼吸节拍圆（吸 4s / 屏 4s / 呼 6s），替代刷手机</td><td>结束自动回到待机，不打断下一轮番茄</td></tr><tr><td>18</td><td>护眼调光</td><td>全屏半透明遮罩 0–60% 可调</td><td>标注"浏览器无法改系统亮度，此为视觉调光"</td></tr><tr><td>19</td><td>自定义提醒音</td><td>File API 读取本地音频，仅存内存不落盘</td><td>支持 mp3/wav，切回默认可一键还原</td></tr></tbody></table>
+<h3>3.3 P2 · 可选增强（时间够再做）</h3>
+<table><thead><tr><th>#</th><th>功能</th><th>说明</th></tr></thead><tbody><tr><td>20</td><td>数据导出/导入 JSON</td><td>换机器迁移与备份（建议 M4 补上，成本 30 行）</td></tr><tr><td>21</td><td>番茄与待办的甘特式时间线</td><td>当日时间轴回放，答辩加分项</td></tr><tr><td>22</td><td>深/浅色双主题</td><td>适配不同工位光线</td></tr><tr><td>23</td><td>声音场景自定义命名保存</td><td>用户自建预设，最多 5 套</td></tr></tbody></table>
+<blockquote><p><strong>取舍说明</strong>：P2 全部为非必需。终版落地的判据是 P0 100% 可用 + P1 至少 6 项可用，原型当前已达成。</p></blockquote>
+<hr>
+<h2>4. 技术架构</h2>
+<h3>4.1 单文件分层（一个 HTML 内的 6 层）</h3>
+<pre><code>┌──────────────────────────────────────────────────────────┐
+│  View 渲染层      纯 DOM 模板 + 差量更新，无框架、无虚拟 DOM │
+├──────────────────────────────────────────────────────────┤
+│  Guide 引导层     2 分钟演示流程：高亮 + 气泡 + 步骤状态机   │
+├──────────────────────────────────────────────────────────┤
+│  Scheduler 调度层 久坐三段计时器、软预警去重、延后队列       │
+├──────────────────────────────────────────────────────────┤
+│  Engine 计时引擎  时间戳差分 + rAF 刷新 + 漂移补偿          │
+├──────────────────────────────────────────────────────────┤
+│  Audio 音频引擎   Source → Filter → Gain → Analyser → 总线 │
+├──────────────────────────────────────────────────────────┤
+│  Store 存储层     localStorage 封装：版本号 / 节流写 / 迁移 │
+└──────────────────────────────────────────────────────────┘
+        全局唯一状态对象 App.state，单向数据流：action → state → render</code></pre>
+<h3>4.2 关键工程决策</h3>
+<table><thead><tr><th>决策</th><th>做法</th><th>为什么</th></tr></thead><tbody><tr><td>倒计时精度</td><td>存 <code>endAt</code> 时间戳，每帧算 <code>endAt - now</code></td><td>浏览器后台会把 <code>setInterval</code> 节流到 1 次/分钟，递减计数必然漂移</td></tr><tr><td>音频自动播放</td><td>首次用户交互后 <code>AudioContext.resume()</code></td><td>浏览器 autoplay 策略要求用户手势</td></tr><tr><td>音频不中断</td><td>不依赖页面可见性，AudioContext 在后台继续跑</td><td>用户切到文档时不希望声音断</td></tr><tr><td>频谱性能</td><td><code>requestAnimationFrame</code> + 32 根柱，<code>canPlay</code> 时暂停绘制</td><td>避免常驻 CPU 占用影响办公软件</td></tr><tr><td>存储写入</td><td>状态变更合并后 200ms 节流落盘</td><td>减少同步 IO 抖动</td></tr><tr><td>通知降级</td><td>统一 <code>notify()</code> 门面：系统通知 / toast / 标题闪烁</td><td>file:// 下通知权限常被拒，必须有不依赖权限的兜底</td></tr><tr><td>无框架</td><td>手写 CSS 变量 + 模板字符串</td><td>Tailwind CDN 会让"离线可用"破产；手写 CSS 仅 ~8KB</td></tr></tbody></table>
+<h3>4.3 数据模型（localStorage 单键）</h3>
+<pre><code>// key: "focusassistant.v1"
+{
+  "version": 1,
+  "settings": {
+    "focusMin": 25, "shortBreakMin": 5, "longBreakMin": 20, "roundsPerLong": 4,
+    "sitMin": 45, "preWarnMin": 2,
+    "soundEnabled": true, "notifyEnabled": true,
+    "lastPreset": "deep", "lastTracks": { "rain": 0.4, "brown": 0.25 },
+    "dimLevel": 0
+  },
+  "today": { "date": "2026-12-04", "focusMin": 0, "pomodoros": 0, "sitMin": 0, "standUps": 0 },
+  "history": [ { "date": "2026-12-03", "focusMin": 150, "pomodoros": 6, "sitMin": 320, "standUps": 7 } ],
+  "todos": [ { "id": "t_1", "text": "写周报", "done": false, "poms": 2, "createdAt": 0 } ],
+  "activeTodoId": "t_1"
+}</code></pre>
+<ul><li><strong>容量估算</strong>：history 保留 90 天 ≈ 6KB，todos 50 条 ≈ 5KB，settings+schema ≈ 1KB，<strong>合计 &lt; 50KB</strong>，远低于 localStorage 5MB 上限。</li><li><strong>健壮性</strong>：读取时 <code>try/catch</code> + 版本号迁移；跨天自动滚动 <code>today → history</code>；损坏数据回退默认值而非白屏。</li><li><strong>隐私</strong>：无任何网络请求，数据只在本机浏览器 profile 内，删除浏览器数据即彻底清除。</li></ul>
+<h3>4.4 状态机</h3>
+<pre><code>        ┌──────────────── 长休结束 ────────────────┐
+        ▼                                          │
+   [IDLE] ──启动──▶ [FOCUS] ──完成/跳过──▶ [SHORT_BREAK] ──▶ 第 n 轮?
+        ▲             │  ▲                      │              │
+        └── 重置 ──────┘  └────── 休息结束 ──────┘        第 4 轮 ▼
+                                                    [LONG_BREAK] ──┘</code></pre>
+<p>联动规则：</p>
+<table><thead><tr><th>事件</th><th>触发动作</th></tr></thead><tbody><tr><td>进入 FOCUS</td><td>自动恢复上次音轨组合；久坐计时启动/继续</td></tr><tr><td>番茄完成</td><td>当前任务 <code>poms + 1</code>；<code>today.pomodoros + 1</code>；音轨保持</td></tr><tr><td>进入休息</td><td>音轨切到低刺激预设（可关）；弹出"是否起身"提示</td></tr><tr><td>起身</td><td><code>today.standUps + 1</code>；弹出 1 分钟拉伸；久坐计时归零</td></tr><tr><td>跨天首次打开</td><td><code>today</code> 滚入 <code>history</code>，计数归零，图表自动更新</td></tr></tbody></table>
+<hr>
+<h2>5. 五处必须校准的技术预期（方案可信度关键）</h2>
+<blockquote><p>这一章是终版与原稿差异最大的地方。<strong>评委最可能追问的正是这几条</strong>，提前把话说准，比现场被问住强。</p></blockquote>
+<h3>5.1 "断网全功能" vs "依赖 CDN" —— 二选一，必须选断网</h3>
+<table><thead><tr><th>原表述</th><th>判定</th><th>依据</th></tr></thead><tbody><tr><td>"断网全功能可用" + "Tailwind CSS、Chart.js 两个 CDN"</td><td><span class="no">❌</span> 自相矛盾</td><td>首次加载必须联网；且原稿说"3 个 CDN"实际只列了 2 个</td></tr></tbody></table>
+<p><strong>终版做法</strong>：零外部请求。手写 CSS（约 8KB）替代 Tailwind；Canvas 手绘柱状图（约 120 行）替代 Chart.js。断网可自证——答辩时按 F12 → Network → 刷新，<strong>请求数 0</strong>，这是最硬的说服力。</p>
+<h3>5.2 "7 段 Base64 音频内嵌 + 总体积 &lt; 2MB" —— 数学不成立</h3>
+<table><thead><tr><th>计算</th><th>结果</th></tr></thead><tbody><tr><td>30s / 128kbps MP3 单轨</td><td>≈ 480KB</td></tr><tr><td>× 7 轨</td><td>≈ 3.4MB</td></tr><tr><td>Base64 编码膨胀 33%</td><td>≈ <strong>4.5MB</strong>（且 30s 循环接缝在安静环境里非常明显）</td></tr><tr><td>若压到 64kbps 单声道</td><td>仍需 ≈ 2.2MB，音质已明显劣化</td></tr></tbody></table>
+<p><strong>终版做法</strong>：Web Audio 实时合成。</p>
+<table><thead><tr><th>对比项</th><th>Base64 音频文件</th><th>Web Audio 合成（终版）</th></tr></thead><tbody><tr><td>体积</td><td>3–4.5MB</td><td><strong>&lt; 10KB 代码</strong></td></tr><tr><td>版权</td><td>依赖录音素材授权</td><td><strong>无版权风险，自研生成</strong></td></tr><tr><td>时长</td><td>30s 循环，有接缝</td><td><strong>无限，永不循环</strong></td></tr><tr><td>可调性</td><td>固定波形</td><td>可实时调滤波频率、密度、调制速率</td></tr><tr><td>断网</td><td>可用</td><td>可用</td></tr></tbody></table>
+<p>7 条音轨的合成配方：白/粉/褐噪声（不同 <code>ScriptProcessor</code>/噪声源 + 低通）+ 雨（高通噪声 + 随机脉冲）+ 人声底噪（带通 300–3000Hz 噪声 + 慢速 LFO）+ 风扇（褐噪声 + 窄带共振）+ 海浪（褐噪声 + 0.1Hz LFO 调制增益）。</p>
+<h3>5.3 "PWA 一键安装为桌面应用" —— 需 http(s)，<code>file://</code> 装不了</h3>
+<p><strong>事实</strong>：<code>file://</code> 属于不透明源，Service Worker 与安装提示均被浏览器禁用；PWA 安装要求 <code>https</code> 或 <code>localhost</code>。</p>
+<p><strong>终版做法：双通道交付</strong></p>
+<table><thead><tr><th>通道</th><th>打开方式</th><th>能力边界</th></tr></thead><tbody><tr><td><strong>A 演示通道（默认）</strong></td><td>双击 <code>工位专注小助手.html</code></td><td>核心功能 100%，无需任何环境；系统通知可能被拒 → 页内 toast 自动兜底</td></tr><tr><td><strong>B 体验通道（可选）</strong></td><td>双击 <code>启动-体验版.bat</code>（内部 <code>python -m http.server 8848</code>）→ 浏览器开 <code>localhost:8848</code></td><td>获得系统通知、PWA 安装、离线缓存（SW）</td></tr></tbody></table>
+<p>这不影响"零门槛部署"的卖点——<strong>A 通道就是双击</strong>；B 通道只是一行命令，为需要完整体验的人准备。</p>
+<h3>5.4 "系统托盘 / 窗口置顶 / 全局快捷键" —— 浏览器沙箱外，够不着</h3>
+<table><thead><tr><th>原诉求</th><th>纯前端可行性</th><th>终版替代</th></tr></thead><tbody><tr><td>窗口置顶悬浮小窗</td><td><span class="warn">⚠️</span> 部分可行</td><td><strong>Document Picture-in-Picture API</strong>（Chromium 116+）生成置顶 Always-on-top 小窗；不支持时降级页内可拖动浮层</td></tr><tr><td>最小化到系统托盘</td><td><span class="no">❌</span> 不可行</td><td>无（浏览器无托盘 API）；如需，见下方 v1.1 封装</td></tr><tr><td>全局快捷键（应用失焦也生效）</td><td><span class="no">❌</span> 不可行</td><td>仅窗口内快捷键（Space / Ctrl+1 / Ctrl+2），并在界面明确标注"聚焦时有效"</td></tr></tbody></table>
+<blockquote><p>注意：<code>Ctrl+1/Ctrl+2</code> 在 Chrome 是「切换标签页」系统级绑定，必须 <code>preventDefault()</code> 才能抢到，且抢不到浏览器 UI 层。终版已处理并如实标注。</p></blockquote>
+<p><strong>v1.1 可选封装轨道</strong>（若评审明确要求"原生软件"）：用 Electron 或 Tauri 包一层，新增约 60–80 行主进程代码即可获得托盘、置顶、<code>globalShortcut</code> 全局热键。代价：体积 60–90MB（Electron）/ 3–8MB（Tauri）。<strong>建议作为发行选项而非默认形态</strong>——体积正是本方案的核心优势。</p>
+<h3>5.5 "专注模式自动调节屏幕亮度" —— 网页无系统亮度 API</h3>
+<p><strong>事实</strong>：浏览器不提供修改显示器亮度的接口（<code>screen.brightness</code> 非标准且未实现）。</p>
+<p><strong>终版做法</strong>：全屏半透明遮罩做「视觉调光」（0–60%），等效降低屏幕发光强度、缓解夜间刺眼；并在 UI 里如实标注这是视觉调光而非系统亮度。若需真调亮度，只有 Electron/Tauri 轨道的原生能力可做到。</p>
+<h3>5.6 附：系统通知在 <code>file://</code> 下的降级链</h3>
+<p><code>Notification.requestPermission()</code> 在 <code>file://</code> 下通常直接返回 <code>denied</code>（部分浏览器抛异常）。终版统一封装三层降级，<strong>任何情况下用户都不会漏掉阶段切换</strong>：</p>
+<pre><code>系统通知（有权限时）
+   └── 无权限/异常 → 页内无打扰 toast（2.5s 自动消失，不抢焦点）
+          └── 页面被切到后台 → document.title 闪烁「⏰ 休息一下」
+                 + 轻提示音（Web Audio 合成，无需音频文件）</code></pre>
+<hr>
+<h2>6. 交互与信息架构</h2>
+<h3>6.1 单屏四区布局</h3>
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│ 顶栏：Logo · 状态徽标(专注中/休息/待机) · ▶2分钟演示 · ⚙ · ? │
+├──────────────┬──────────────────────────┬───────────────────┤
+│  左：计时主区 │  中：白噪音控制台          │  右：待办 + 近7天   │
+│  · 巨型环形进度│  · 7 音轨开关 + 音量条    │  · 今日待办清单     │
+│  · 25:00 大字  │  · 3 套场景预设(一键)     │  · 番茄数绑定       │
+│  · 开始/暂停/重置│ · 频谱可视化           │  · Canvas 柱状图    │
+│  · 自定义时长  │                          │                   │
+├──────────────┴──────────────────────────┴───────────────────┤
+│ 底栏：久坐进度条(已坐 32min/45min) · 起身次数 · 护眼调光 · PiP │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+<p>设计原则：<strong>一屏之内不需要滚动就能看到全部核心信息</strong>（1280 宽下），因为工位场景必须"抬眼一秒掌握状态"。深色底（减少夜间刺激）+ 暖橙强调色（不刺眼、有温度）。</p>
+<h3>6.2 无打扰原则（这是产品性格，要写进答辩）</h3>
+<ol><li>久坐提前 2 分钟的预警<strong>只在角落淡入</strong>，不抢焦点、不遮挡正文、不发声。</li><li>到点提醒<strong>可以延后 5/10 分钟</strong>——承认"我正写到关键处"这种真实处境，而不是粗暴打断思路。</li><li>番茄完成<strong>不弹模态框</strong>，只在状态徽标与标题栏变化。</li><li>所有音效默认音量低于办公环境底噪。</li></ol>
+<hr>
+<h2>7. 2 分钟演示脚本（逐秒，可直接照读）</h2>
+<table><thead><tr><th>时间</th><th>画面动作</th><th>讲稿要点</th></tr></thead><tbody><tr><td>0:00–0:10</td><td>桌面双击 HTML，浏览器秒开，界面完整呈现</td><td>"一个文件、零安装、零注册、断网也能用。工位上真正打断你的不是工作，是切来切去的工具。"</td></tr><tr><td>0:10–0:35</td><td>点「▶ 2 分钟演示」→ 自动高亮番茄区 → 启动专注</td><td>"25 分钟专注，浏览器标题栏直接显示倒计时——你不用切回来，抬眼就有答案。"</td></tr><tr><td>0:35–0:55</td><td>开「雨声」+「褐噪声」，拖两条音量条，频谱跳动，再点「深度工作」预设</td><td>"七条音轨实时合成，不打一个字节的网络请求；三套场景一键切换。"</td></tr><tr><td>0:55–1:15</td><td>把久坐阈值临时调成 10 秒触发演示 → 角落软预警 → 通知 → 点「立即起身」→ 拉伸指引弹出</td><td>"它不是到点就弹窗——提前两分钟角落提醒，到点才通知，说'再等等'就延后，起身就给一分钟拉伸。"</td></tr><tr><td>1:15–1:30</td><td>让番茄走到完成（演示模式压缩时长）→ 右侧待办某条的番茄数 +1</td><td>"每完成一个番茄，自动记到当前任务上，一天下来干了什么一目了然。"</td></tr><tr><td>1:30–1:45</td><td>指右侧近 7 天柱状图</td><td>"所有数据只存在本机 LocalStorage，不联网、不上传、不注册账号。"</td></tr><tr><td>1:45–2:00</td><td>按 F12 打开 Network 面板刷新，展示 0 请求</td><td>"断网可用不是口号，是这里一行请求都没有。体积 191KB，原生软件的体验，网页的部署成本。"</td></tr></tbody></table>
+<p><strong>现场兜底预案</strong></p>
+<table><thead><tr><th>风险</th><th>预案</th></tr></thead><tbody><tr><td>通知权限被拒（file:// 常见）</td><td>不需要救场——页内 toast 会正常出现，直接说"这就是我们的降级设计"</td></tr><tr><td>投影无声音</td><td>靠频谱可视化 + 口述，视觉已足够证明音频在跑</td></tr><tr><td>现场网络差</td><td>本方案本来就不需要网络，属优势场景</td></tr><tr><td>PiP 不支持</td><td>降级为页内浮层，说"这是兼容性设计"</td></tr></tbody></table>
+<hr>
+<h2>8. 里程碑与工时</h2>
+<table><thead><tr><th>阶段</th><th>内容</th><th>工时</th><th>产出</th></tr></thead><tbody><tr><td><strong>M0 方案校准</strong></td><td>五处技术预期校准、竞品查证、功能取舍</td><td>2h</td><td>本文档第 5 章</td></tr><tr><td><strong>M1 核心闭环</strong></td><td>单文件骨架、Store、计时引擎、番茄主流程、标题倒计时、通知降级</td><td>6h</td><td>可跑的最小闭环</td></tr><tr><td><strong>M2 感官与健康</strong></td><td>Web Audio 合成 7 轨、混音台、频谱、久坐三层、拉伸指引</td><td>5h</td><td>P0 全量可用</td></tr><tr><td><strong>M3 完整度</strong></td><td>待办联动、7 日 Canvas 图表、场景预设、呼吸小游戏、PiP、调光</td><td>4h</td><td>P1 全量可用</td></tr><tr><td><strong>M4 打磨答辩</strong></td><td>2 分钟演示引导、兼容性兜底、启动脚本、答辩册与 Q&amp;A</td><td>3h</td><td>终版交付</td></tr><tr><td><strong>合计</strong></td><td>单人串行</td><td><strong>≈ 20h / 1.5–2 人日</strong></td><td>—</td></tr></tbody></table>
+<blockquote><p>迭代原则：每个里程碑结束都必须"可演示"，绝不出现"下周才能看到东西"的阶段。</p></blockquote>
+<hr>
+<h2>9. 风险登记册</h2>
+<table><thead><tr><th>#</th><th>风险</th><th>概率</th><th>影响</th><th>对策</th></tr></thead><tbody><tr><td>R1</td><td><code>file://</code> 下系统通知不可用</td><td>高</td><td>低</td><td>三层降级链，页内 toast 兜底（已实现）</td></tr><tr><td>R2</td><td>浏览器后台节流导致计时不准</td><td>中</td><td>高</td><td>时间戳差分算法，非递减计数（已实现）</td></tr><tr><td>R3</td><td>合成白噪音"不像真的"</td><td>中</td><td>中</td><td>粉/褐噪声 + 多级滤波 + LFO 调制逼近听感；答辩强调"无边界的自然声"优于 30s 循环</td></tr><tr><td>R4</td><td>Document PiP 兼容性</td><td>中</td><td>低</td><td>特性检测 + 页内浮层降级（已实现）</td></tr><tr><td>R5</td><td>localStorage 被用户清空</td><td>低</td><td>中</td><td>版本号 + 损坏回退默认值；P2 提供 JSON 导出备份</td></tr><tr><td>R6</td><td>评委追问"为什么不装成 App"</td><td>高</td><td>中</td><td>体积 191KB vs 80MB、免签名免公证、跨平台、秒级分发；如需托盘能力则走 v1.1 Tauri 轨道</td></tr><tr><td>R7</td><td>音频自动播放被拦截</td><td>中</td><td>低</td><td>首次用户手势后 <code>resume()</code>，并在静音时显示"点击开启声音"提示（已实现）</td></tr><tr><td>R8</td><td>长时间运行内存/CPU 增长</td><td>低</td><td>中</td><td>频谱 rAF 在静音时暂停；AudioNode 复用不重建；90 天 history 上限裁剪</td></tr></tbody></table>
+<hr>
+<h2>10. 验收清单（Definition of Done）</h2>
+<p>复制到评审会现场逐条打勾：</p>
+<ul class="tasks"><li class="task "><span class="box">☐</span>1. 双击 HTML 在 Chrome / Edge 直接打开，无报错白屏</li><li class="task "><span class="box">☐</span>2. F12 Network 面板刷新后请求数为 <strong>0</strong></li><li class="task "><span class="box">☐</span>3. 断网状态下全部 P0 功能可用</li><li class="task "><span class="box">☐</span>4. 番茄 25/5/20 默认值正确，4 轮后进长休</li><li class="task "><span class="box">☐</span>5. 三项时长可自定义并持久化</li><li class="task "><span class="box">☐</span>6. 运行中标题栏显示倒计时</li><li class="task "><span class="box">☐</span>7. 切标签页 5 分钟回来，倒计时误差 &lt; 1s</li><li class="task "><span class="box">☐</span>8. 番茄完成时通知/toast/标题闪烁至少一者生效</li><li class="task "><span class="box">☐</span>9. 7 条音轨均可单独播放且听感可辨</li><li class="task "><span class="box">☐</span>10. 3 条音轨混音，独立音量互不干扰</li><li class="task "><span class="box">☐</span>11. 频谱可视化随音量变化实时响应</li><li class="task "><span class="box">☐</span>12. 关闭重开，上次音轨组合被恢复</li><li class="task "><span class="box">☐</span>13. 久坐三层递进顺序正确，软预警不抢焦点</li><li class="task "><span class="box">☐</span>14. "立即起身"1 步内出现拉伸指引并倒计时</li><li class="task "><span class="box">☐</span>15. 当日坐姿时长、起身次数统计准确</li><li class="task "><span class="box">☐</span>16. 待办增删改查可用，番茄完成给选中任务 +1</li><li class="task "><span class="box">☐</span>17. 近 7 天图表数值与实际记录一致</li><li class="task "><span class="box">☐</span>18. 三套预设切换后音轨与音量符合预设</li><li class="task "><span class="box">☐</span>19. Space / Ctrl+1 / Ctrl+2 生效且不滚动页面</li><li class="task "><span class="box">☐</span>20. 刷新、关闭浏览器、重启电脑后数据全部保留</li></ul>
+<hr>
+<h2>11. 答辩 Q&amp;A 预案</h2>
+<p><strong>Q1：为什么不做成原生 App？</strong>答：三个数字——分发成本 0（拷贝文件即可）、体积 191KB（对比 80MB）、无签名公证流程（macOS 上架/公证成本极高）。而用户体验上没有差别，因为 PWA 也能装到桌面独立窗口。原生能力（托盘/全局热键）我们保留了 v1.1 的 Tauri 封装轨道，但那是给"重度桌面用户"的可选项，不是默认形态。</p>
+<p><strong>Q2：纯前端，数据不怕丢？</strong>答：三层保障——① 版本号 + 损坏回退，绝不白屏；② 90 天历史裁剪控制容量在 50KB 内；③ 提供 JSON 导出/导入做迁移备份。真正的企业级场景可以换 IndexedDB 或 File System Access API 存到用户指定文件。</p>
+<p><strong>Q3：断网真的全能用？</strong>答：请按 F12 打开 Network 刷新看——请求数 0。我们没有引入任何 CDN，CSS 手写、图表 Canvas 手绘、白噪音 Web Audio 合成，连提醒音都是合成的。</p>
+<p><strong>Q4：合成的白噪音音质不如录音吧？</strong>答：合成的三个不可替代优势——① 零版权风险；② 体积 KB 级；③ <strong>永不循环</strong>。录音素材 30 秒循环，安静环境里接缝很明显，这是真实痛点。听感上我们用粉噪声 + 多级滤波 + 慢速 LFO 逼近自然声，覆盖工位 90% 的遮蔽需求。</p>
+<p><strong>Q5：久坐提醒会不会反而打扰人？</strong>答：这是我们设计最多的部分。三层递进：提前 2 分钟只在角落淡入、不抢焦点不发声；到点才通知；而且<strong>允许延后</strong>——因为"我正写到关键处"是真实处境，粗暴打断才是失败设计。</p>
+<p><strong>Q6：和 Stretchly / Forest 比凭什么？</strong>答：它们是三款软件解决三个问题。用户在三个 App 间切换本身就是分心源。我们一个文件、一个状态机、一份数据，把专注、起身、环境声串成闭环——这是"工位这个场景"的产品观，不是功能堆叠。</p>
+<p><strong>Q7：商业模式？</strong>答：内核开源（信任来自可审计：数据不出本机是可验证的）。企业侧提供内网 PWA 部署包 + 团队健康看板（本地化部署，不采集个人数据）；面向企业健康计划采购。<strong>不卖数据，这是我们定位的地基。</strong></p>
+<p><strong>Q8：怎么证明它真的有效？</strong>答：内置三个客观指标——番茄完成数、起身次数、连续专注时长，近 7 天可视化对比上周。可加一个轻量自评：下班时一个 1–5 分的"今天专注感"打分，周维度看趋势。样本量够了就是一份真实的工位健康报告。</p>
+<hr>
+<h2>12. 后续演进</h2>
+<table><thead><tr><th>版本</th><th>主题</th><th>关键增量</th></tr></thead><tbody><tr><td><strong>v1.1</strong></td><td>桌面能力补齐</td><td>Tauri/Electron 封装：系统托盘、窗口置顶、全局热键、真·系统亮度（可选发行轨）</td></tr><tr><td><strong>v1.2</strong></td><td>数据与习惯</td><td>JSON 导入导出、周报卡片、连续打卡、番茄与待办时间线回放</td></tr><tr><td><strong>v1.3</strong></td><td>环境智能</td><td>根据时间段自动切预设（上午深度工作 / 午后低刺激）、耳机/音箱检测</td></tr><tr><td><strong>v2.0</strong></td><td>团队版（本地部署）</td><td>匿名化的团队专注健康看板（仅聚合值，无个人明细）</td></tr></tbody></table>
+<hr>
+<h2>13. 交付物清单</h2>
+<blockquote><p>目录已按 <strong>Silicon Valley Buildathon 参赛要求</strong>重构为可直接推送 GitHub、直接开 Pages 的仓库结构。</p></blockquote>
+<table><thead><tr><th>文件</th><th>作用</th><th>使用方式</th></tr></thead><tbody><tr><td><code>index.html</code></td><td><strong>可运行成品</strong>：191KB / 4,431 行 / CSS+JS 全内联，中英双语</td><td><strong>双击打开即用</strong>（<code>file://</code> 零请求、零依赖）</td></tr><tr><td><code>README.md</code></td><td>英文项目主页（评委第一眼）</td><td>GitHub 首页自动渲染</td></tr><tr><td><code>LICENSE</code></td><td>MIT 许可证</td><td>赛事普遍要求开源</td></tr><tr><td><code>manifest.json</code> + <code>sw.js</code> + <code>.nojekyll</code></td><td>PWA 清单与离线缓存（<strong>仅 http(s) 下生效</strong>）</td><td>使线上链接可"安装为应用"</td></tr><tr><td><code>assets/</code></td><td>截图、PWA 图标（192/512/maskable）、1200×800 缩略图</td><td>提交表单素材</td></tr><tr><td><code>serve.cjs</code></td><td>本地静态服务（零 npm 依赖）</td><td><code>node serve.cjs</code> → <code>localhost:8848</code></td></tr><tr><td><code>启动-体验版.bat</code></td><td>Windows 启动器</td><td>双击即可</td></tr><tr><td><code>docs/devpost-submission.md</code></td><td><strong>Devpost 投稿文案全文</strong>（英文，可整段复制）</td><td>填表时对照粘贴</td></tr><tr><td><code>docs/demo-video-script.md</code></td><td>2 分 30 秒演示视频分镜 + 英文旁白 + 60 秒短版</td><td>录屏时逐镜头执行</td></tr><tr><td><code>docs/judging-criteria-mapping.md</code></td><td>评审四维标准逐条映射（英文）</td><td>自评与答辩准备</td></tr><tr><td><code>docs/submission-checklist.md</code></td><td>六步提交清单 + 时间预算</td><td>按天执行</td></tr><tr><td><code>docs/工位专注小助手-终版落地方案总结.md</code> / <code>.html</code></td><td>本方案</td><td>阅读 / <code>Ctrl + P</code> 导出 PDF</td></tr><tr><td><code>docs/答辩要点卡.md</code> / <code>.html</code></td><td>上台一页纸提纲</td><td>上台前 3 分钟过一遍</td></tr></tbody></table>
+<blockquote><p><strong>自检结论（本机实测，非声明）</strong>：外部引用 <strong>0 处</strong> —— <code>http://</code>、<code>https://</code>、<code>&lt;link</code>、<code>src=</code>、<code>@import</code>、<code>fetch(</code>、<code>base64</code> 扫描计数全为 0；内联脚本 <code>node --check</code> 退出码 0；无头 Edge 实测加载<strong>零异常</strong>，<code>document.title</code> 为「25:00 · 专注」，两个 Canvas（实时频谱 + 近 7 天图表）正常绘制；番茄完成、场景切换、待办联动、拉伸指引、呼吸小游戏、PiP 小窗、调光、演示引导全流程均已在真实浏览器中跑通。</p></blockquote>
+<blockquote><p><strong>答辩口径三句话</strong>：一个文件解决三个工位痛点；断网可用、数据不出机器、体积 191KB；做不到的系统能力我们诚实标注并给了演进路径。</p></blockquote>
+</div>
+</body>
+</html>

@@ -1,0 +1,4431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="工位专注小助手：番茄钟、实时合成白噪音、久坐提醒、待办联动与近 7 天数据可视化。纯本地单文件，可离线运行。">
+<title>工位专注小助手</title>
+<script>
+/* 语言偏好预读：首帧前同步 <html lang>，避免中英闪烁（无外部资源） */
+(function () {
+  try {
+    var s = localStorage.getItem("workstationFocus.lang");
+    var l = (s === "en" || s === "zh") ? s : (String(navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+    document.documentElement.setAttribute("lang", l === "en" ? "en" : "zh-CN");
+  } catch (e) {}
+})();
+</script>
+<style>
+/* ==========================================================================
+   0. 设计令牌（CSS 变量）
+   ========================================================================== */
+:root{
+  --bg:#100e0c;
+  --bg-2:#15120f;
+  --card:#1c1815;
+  --card-2:#231e19;
+  --card-3:#2a241e;
+  --line:#322b23;
+  --line-2:#41372c;
+  --text:#f4eee6;
+  --text-2:#cdc2b4;
+  --muted:#9c9082;
+  --dim:#7b7166;
+  --accent:#ff9640;
+  --accent-2:#ffc27a;
+  --accent-3:#c96f22;
+  --accent-soft:rgba(255,150,64,.13);
+  --accent-line:rgba(255,150,64,.38);
+  --green:#63cf9b;
+  --blue:#6fb2ff;
+  --red:#ff6f6f;
+  --violet:#b08cff;
+  --r:16px;
+  --r-sm:10px;
+  --r-xs:7px;
+  --shadow:0 20px 44px -28px rgba(0,0,0,.95);
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC",sans-serif;
+  --tap:rgba(255,255,255,.045);
+}
+
+/* ==========================================================================
+   1. 基础重置与页面背景
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  color:var(--text);
+  font-family:var(--font);
+  font-size:14px;
+  line-height:1.55;
+  background:
+    radial-gradient(1100px 560px at 8% -12%, rgba(255,150,64,.12), transparent 62%),
+    radial-gradient(900px 480px at 102% -6%, rgba(255,110,80,.07), transparent 58%),
+    radial-gradient(760px 520px at 50% 120%, rgba(255,178,102,.05), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4,p{margin:0}
+button{font-family:inherit}
+::selection{background:rgba(255,150,64,.28);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#3a3229;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#4b4034;background-clip:content-box}
+
+/* ==========================================================================
+   2. 顶部栏
+   ========================================================================== */
+.topbar{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:12px 22px;
+  background:linear-gradient(180deg, rgba(16,14,12,.94), rgba(16,14,12,.78));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(14px) saturate(130%);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-logo{
+  width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:12px;font-size:19px;
+  background:linear-gradient(150deg, rgba(255,150,64,.28), rgba(255,150,64,.06));
+  border:1px solid var(--accent-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+}
+.brand h1{font-size:15px;font-weight:650;letter-spacing:.3px;white-space:nowrap}
+.brand-sub{font-size:11px;color:var(--dim);letter-spacing:.2px;white-space:nowrap}
+.top-stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:4px}
+.pill{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 11px;border-radius:99px;
+  background:rgba(255,255,255,.035);
+  border:1px solid var(--line);
+  font-size:12px;color:var(--muted);white-space:nowrap;
+}
+.pill b{color:var(--text);font-family:var(--mono);font-size:12.5px;font-weight:600}
+.pill i{font-style:normal;color:var(--accent);font-size:12px}
+.top-actions{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:rgba(0,0,0,.32);border:1px solid var(--line);flex:0 0 auto}
+.lang-btn{appearance:none;cursor:pointer;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.6px;padding:5px 8px;border-radius:6px;line-height:1;transition:background .15s ease,color .15s ease}
+.lang-btn:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.lang-btn.on{background:var(--accent-soft);color:var(--accent-2);box-shadow:inset 0 0 0 1px var(--accent-line)}
+
+/* ==========================================================================
+   3. 按钮 / 表单控件
+   ========================================================================== */
+.btn{
+  appearance:none;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 14px;border-radius:var(--r-sm);
+  border:1px solid var(--line-2);
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+  color:var(--text-2);font-size:12.5px;font-weight:560;letter-spacing:.2px;
+  transition:background .16s ease, color .16s ease, border-color .16s ease, transform .08s ease, box-shadow .16s ease;
+  white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,.085);color:var(--text);border-color:#4d4133}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.42;cursor:not-allowed}
+.btn-accent{
+  background:linear-gradient(180deg,#ffab5c,#f08528);
+  border-color:#ffb673;color:#241505;font-weight:700;
+  box-shadow:0 8px 20px -12px rgba(255,150,64,.9), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.btn-accent:hover{background:linear-gradient(180deg,#ffb871,#f58f30);color:#1d1103;border-color:#ffc78c}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.btn-ghost:hover{background:rgba(255,255,255,.05)}
+.btn-lg{padding:11px 22px;font-size:14px;border-radius:12px}
+.btn-xs{padding:4px 9px;font-size:11px;border-radius:7px}
+.btn-green{background:linear-gradient(180deg,#79dca8,#45bd80);border-color:#8ee8bb;color:#08281a;font-weight:700}
+.btn-soft{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-2)}
+.btn-soft:hover{background:rgba(255,150,64,.2);color:#ffd6a6}
+.btn-danger{color:#ffb0b0;border-color:rgba(255,111,111,.34)}
+.btn-danger:hover{background:rgba(255,111,111,.13);color:#ffd0d0}
+
+input[type="text"],input[type="number"],textarea{
+  width:100%;padding:8px 11px;
+  background:rgba(0,0,0,.32);
+  border:1px solid var(--line);border-radius:var(--r-xs);
+  color:var(--text);font-family:inherit;font-size:13px;
+  transition:border-color .15s ease, background .15s ease;
+}
+input[type="text"]:focus,input[type="number"]:focus,textarea:focus{
+  outline:none;border-color:var(--accent-line);background:rgba(0,0,0,.45);
+}
+input[type="text"]::placeholder{color:#6d6459}
+input[type="number"]{font-family:var(--mono);text-align:center;-moz-appearance:textfield}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:20px;background:transparent;cursor:pointer;margin:0;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:5px;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent) var(--fill,50%),#352d24 var(--fill,50%),#352d24 100%);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;margin-top:-4.5px;border-radius:50%;
+  background:#ffd7ab;border:1px solid #fff2e2;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.6);
+  transition:transform .12s ease;
+}
+input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.18)}
+input[type="range"]::-moz-range-track{height:5px;border-radius:99px;background:#352d24}
+input[type="range"]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
+input[type="range"]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;border:1px solid #fff2e2;background:#ffd7ab;
+}
+input[type="checkbox"]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+select{
+  padding:7px 10px;border-radius:var(--r-xs);background:#241f19;
+  border:1px solid var(--line);color:var(--text);font-family:inherit;font-size:12.5px;
+}
+
+/* ==========================================================================
+   4. 栅格与卡片
+   ========================================================================== */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:16px;
+  padding:18px 22px 96px;
+  max-width:1660px;margin:0 auto;
+}
+.c-timer{grid-column:span 7}
+.c-audio{grid-column:span 5}
+.c-sed{grid-column:span 5}
+.c-todo{grid-column:span 7}
+.c-chart{grid-column:span 8}
+.c-scene{grid-column:span 4}
+.c-breath{grid-column:span 4}
+.c-dim{grid-column:span 4}
+.c-guide{grid-column:span 4}
+
+.card{
+  position:relative;
+  display:flex;flex-direction:column;min-width:0;
+  background:linear-gradient(178deg, var(--card), var(--bg-2) 96%);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.11),transparent);
+  pointer-events:none;
+}
+.card-head{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:13px 16px 11px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,255,255,.028), transparent);
+}
+.card-head h2{font-size:13.5px;font-weight:650;letter-spacing:.4px;display:flex;align-items:center;gap:7px}
+.card-head h2 span.emo{font-size:15px;filter:saturate(115%)}
+.card-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:13px;flex:1;min-width:0}
+.spacer{margin-left:auto}
+.tag{
+  font-size:10.5px;padding:2.5px 8px;border-radius:99px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+  color:var(--muted);letter-spacing:.3px;white-space:nowrap;
+}
+.tag-on{color:#a9f0c8;background:rgba(99,207,155,.12);border-color:rgba(99,207,155,.34)}
+.tag-warn{color:#ffd0a0;background:rgba(255,150,64,.13);border-color:var(--accent-line)}
+.hint-line{font-size:11.5px;color:var(--dim);line-height:1.6}
+.hint-line b{color:var(--text-2);font-weight:600}
+.kbd{
+  display:inline-block;min-width:18px;text-align:center;
+  padding:1px 5px;margin:0 1px;border-radius:5px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line-2);
+  border-bottom-width:2px;
+  font-family:var(--mono);font-size:10.5px;color:var(--text-2);
+}
+
+/* ==========================================================================
+   5. 番茄时钟
+   ========================================================================== */
+.tabs{display:flex;gap:3px;padding:3px;border-radius:9px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.tab{
+  appearance:none;cursor:pointer;border:0;background:transparent;
+  padding:5px 12px;border-radius:7px;color:var(--muted);
+  font-size:12px;font-weight:560;letter-spacing:.2px;transition:all .15s ease;
+}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--accent-soft);color:var(--accent-2);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.tab[data-phase="long"].on{background:rgba(176,140,255,.14);color:#d3bdff;box-shadow:inset 0 0 0 1px rgba(176,140,255,.38)}
+
+.timer-body{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center}
+.c-timer .card-body{justify-content:center}
+.ring-wrap{position:relative;flex:0 0 auto;width:240px;height:240px;display:grid;place-items:center;margin:0 auto}
+.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:#2a241d;stroke-width:9}
+.ring-arc{
+  fill:none;stroke:url(#ringGrad);stroke-width:9;stroke-linecap:round;
+  filter:drop-shadow(0 0 7px rgba(255,150,64,.42));
+  transition:stroke-dashoffset .3s linear;
+}
+.ring-wrap.is-break .ring-arc{stroke:url(#ringGradBreak);filter:drop-shadow(0 0 7px rgba(111,178,255,.4))}
+.ring-center{position:relative;text-align:center;padding:0 12px}
+.timer-digits{
+  font-family:var(--mono);font-size:50px;font-weight:600;letter-spacing:-1px;
+  font-variant-numeric:tabular-nums;line-height:1.06;
+  background:linear-gradient(180deg,#fff,#e6d4c2);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.ring-wrap.is-break .timer-digits{background:linear-gradient(180deg,#f2f7ff,#bcd6ff);-webkit-background-clip:text;background-clip:text}
+.timer-phase{margin-top:5px;font-size:11.5px;color:var(--muted);letter-spacing:1.2px}
+.timer-hint{margin-top:2px;font-size:11px;color:var(--dim);letter-spacing:.4px}
+.timer-side{flex:1 1 236px;min-width:210px;display:flex;flex-direction:column;gap:13px}
+.timer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.timer-actions .btn-lg{flex:1 1 auto;min-width:120px}
+.rounds{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rounds-label{font-size:11.5px;color:var(--dim);margin-right:2px}
+.dot{
+  width:11px;height:11px;border-radius:50%;
+  background:#2c261f;border:1px solid #3d3529;transition:all .2s ease;
+}
+.dot.done{background:linear-gradient(180deg,#ffb268,#ef8325);border-color:#ffc794;box-shadow:0 0 9px rgba(255,150,64,.6)}
+.dot.now{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,150,64,.16)}
+.settings-row{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  padding:10px;border-radius:11px;background:rgba(0,0,0,.24);border:1px solid var(--line);
+}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font-size:10.5px;color:var(--dim);letter-spacing:.3px;display:flex;justify-content:space-between;gap:4px}
+.fld input{padding:5px 4px;font-size:12.5px}
+.settings-row .btn{grid-column:span 4;justify-self:stretch}
+.row-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.row-inline label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.flow{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  padding:7px 9px;border-radius:10px;
+  background:rgba(0,0,0,.22);border:1px solid var(--line);
+  font-size:10.5px;color:var(--dim);letter-spacing:.2px;
+}
+.flow .fa{color:#4e4539;font-size:9px}
+.flow .fs{
+  padding:2px 7px;border-radius:6px;border:1px solid transparent;white-space:nowrap;
+  transition:all .2s ease;
+}
+.flow .fs.on{
+  background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-2);font-weight:600;
+}
+.flow .fs.past{opacity:.42}
+.flow .fs.on[data-fp="long"]{background:rgba(176,140,255,.16);border-color:rgba(176,140,255,.4);color:#d3bdff}
+
+/* ==========================================================================
+   6. 音频混音
+   ========================================================================== */
+.viz-wrap{
+  position:relative;border-radius:11px;overflow:hidden;
+  background:linear-gradient(180deg,#120f0d,#1a1613);
+  border:1px solid var(--line);
+}
+#vizCanvas{display:block;width:100%;height:98px}
+.viz-label{
+  position:absolute;left:9px;top:7px;font-size:10px;color:var(--dim);
+  letter-spacing:.6px;pointer-events:none;font-family:var(--mono);
+}
+.viz-label b{color:var(--accent-2)}
+.tracks{display:flex;flex-direction:column;gap:5px}
+.track{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;
+  padding:4px 8px;border-radius:9px;border:1px solid transparent;
+  transition:background .15s ease,border-color .15s ease;
+}
+.track:hover{background:rgba(255,255,255,.028)}
+.track.on{background:var(--accent-soft);border-color:rgba(255,150,64,.22)}
+.track-toggle{
+  appearance:none;cursor:pointer;display:flex;align-items:center;gap:6px;
+  border:0;background:transparent;color:var(--text-2);padding:2px;font-family:inherit;
+  font-size:12px;font-weight:560;text-align:left;white-space:nowrap;
+}
+.track-toggle .ic{
+  width:20px;height:20px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);
+  font-size:11px;transition:all .15s ease;
+}
+.track.on .ic{background:rgba(255,150,64,.24);border-color:var(--accent-line);color:var(--accent-2)}
+.track.on .track-toggle{color:var(--accent-2)}
+.track-name{min-width:78px}
+.track-desc{display:block;font-size:9.5px;color:var(--dim);font-weight:400;letter-spacing:.2px}
+.track-range{min-width:0}
+.track-vol{
+  font-family:var(--mono);font-size:10.5px;color:var(--dim);
+  width:34px;text-align:right;flex:0 0 auto;
+}
+.track.on .track-vol{color:var(--accent-2)}
+.mix-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:2px}
+.mix-foot .master{display:flex;align-items:center;gap:9px;flex:1 1 180px;min-width:150px}
+.mix-foot .master span{font-size:11px;color:var(--dim);white-space:nowrap}
+
+/* ==========================================================================
+   7. 久坐提醒
+   ========================================================================== */
+.sed-top{display:flex;flex-direction:column;gap:9px}
+.sed-clock{
+  font-family:var(--mono);font-size:34px;font-weight:600;letter-spacing:-.5px;
+  font-variant-numeric:tabular-nums;line-height:1;
+  color:#ffd9b3;text-shadow:0 0 26px rgba(255,150,64,.28);
+}
+.sed-clock.over{color:#ff9f9f;text-shadow:0 0 26px rgba(255,111,111,.34)}
+.sed-cap{font-size:10.5px;color:var(--dim);letter-spacing:.5px;padding-bottom:5px}
+.sed-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sed-stat{
+  padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.26);border:1px solid var(--line);
+}
+.sed-stat span{display:block;font-size:10px;color:var(--dim);letter-spacing:.4px;margin-bottom:3px}
+.sed-stat b{font-family:var(--mono);font-size:15px;color:var(--text);font-weight:600}
+.sed-bar{height:6px;border-radius:99px;background:#28211b;overflow:hidden;position:relative}
+.sed-bar i{
+  display:block;height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,#c96f22,#ff9640,#ffc27a);
+  transition:width .4s linear, background .3s ease;
+}
+.sed-bar.warn i{background:linear-gradient(90deg,#ff9640,#ff8a5c,#ff6f6f)}
+.sed-bar.over i{background:linear-gradient(90deg,#ff6f6f,#ff4d4d)}
+.sed-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sed-actions .fld-inline{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.sed-actions .fld-inline input{width:56px;padding:4px 6px}
+.alert{
+  display:none;gap:10px;flex-direction:column;
+  padding:11px 12px;border-radius:11px;
+  background:linear-gradient(180deg, rgba(255,150,64,.14), rgba(255,150,64,.05));
+  border:1px solid var(--accent-line);
+  animation:alertIn .3s ease both;
+}
+.alert.on{display:flex}
+.alert-title{font-size:12.5px;font-weight:650;color:#ffd6ab;display:flex;align-items:center;gap:7px}
+.alert p{font-size:11.5px;color:var(--text-2);line-height:1.6}
+.alert-btns{display:flex;gap:7px;flex-wrap:wrap}
+@keyframes alertIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+
+/* ==========================================================================
+   8. 待办
+   ========================================================================== */
+.todo-add{display:flex;gap:8px}
+.todo-list{display:flex;flex-direction:column;gap:6px;max-height:322px;overflow-y:auto;padding-right:2px}
+.todo{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;
+  padding:8px 9px;border-radius:10px;
+  background:rgba(255,255,255,.022);border:1px solid var(--line);
+  transition:background .15s ease,border-color .15s ease,opacity .15s ease;
+}
+.todo:hover{background:rgba(255,255,255,.05)}
+.todo.sel{border-color:var(--accent-line);background:rgba(255,150,64,.075)}
+.todo.sel .todo-text::before{
+  content:"当前";font-size:9px;padding:1px 5px;border-radius:4px;margin-right:6px;
+  background:var(--accent);color:#241505;font-weight:700;letter-spacing:.4px;vertical-align:1px;
+}
+.todo.done .todo-text{color:var(--dim);text-decoration:line-through}
+html[lang="en"] .todo.sel .todo-text::before{content:"Current";letter-spacing:.2px}
+.todo-check{
+  appearance:none;cursor:pointer;width:17px;height:17px;border-radius:50%;
+  border:1.5px solid var(--line-2);background:transparent;padding:0;
+  display:grid;place-items:center;color:transparent;font-size:10px;
+  transition:all .15s ease;flex:0 0 auto;
+}
+.todo-check:hover{border-color:var(--accent)}
+.todo.done .todo-check{background:var(--green);border-color:var(--green);color:#062517}
+.todo-text{
+  font-size:12.5px;color:var(--text-2);cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.todo-text:hover{color:var(--text)}
+.todo-tools{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+.tomato-badge{
+  font-family:var(--mono);font-size:10.5px;color:#ffd0a0;
+  background:rgba(255,150,64,.13);border:1px solid rgba(255,150,64,.26);
+  padding:1px 6px;border-radius:99px;margin-right:3px;white-space:nowrap;
+}
+.tomato-badge.zero{color:var(--dim);background:rgba(255,255,255,.04);border-color:var(--line)}
+.icon-btn{
+  appearance:none;cursor:pointer;border:1px solid transparent;background:transparent;
+  width:22px;height:22px;border-radius:6px;color:var(--dim);
+  display:grid;place-items:center;font-size:11px;transition:all .13s ease;padding:0;
+}
+.icon-btn:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.icon-btn.danger:hover{background:rgba(255,111,111,.16);color:#ffbcbc}
+.todo-empty{
+  padding:20px 10px;text-align:center;font-size:11.5px;color:var(--dim);
+  border:1px dashed var(--line-2);border-radius:10px;line-height:1.7;
+}
+
+/* ==========================================================================
+   9. 数据图表
+   ========================================================================== */
+.chart-wrap{position:relative;width:100%;flex:1;min-height:238px}
+#chartCanvas{display:block;width:100%;height:100%}
+.legend{display:flex;align-items:center;gap:12px;font-size:10.5px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.legend i.lg-min{background:linear-gradient(180deg,#ffb268,#ef8325)}
+.legend i.lg-pon{border-radius:50%;background:#6fb2ff;box-shadow:0 0 0 2px rgba(111,178,255,.22)}
+.chart-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
+.chart-foot b{color:var(--text-2);font-family:var(--mono)}
+
+/* ==========================================================================
+   10. 场景预设 / 呼吸 / 调光 / 快捷键说明
+   ========================================================================== */
+.scene-list{display:flex;flex-direction:column;gap:8px}
+.scene{
+  appearance:none;cursor:pointer;text-align:left;font-family:inherit;
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
+  padding:10px 11px;border-radius:11px;
+  background:rgba(255,255,255,.022);border:1px solid var(--line);
+  color:var(--text-2);transition:all .16s ease;
+}
+.scene:hover{background:rgba(255,255,255,.055);border-color:var(--line-2);transform:translateX(1px)}
+.scene.on{background:var(--accent-soft);border-color:var(--accent-line)}
+.scene-emo{font-size:17px;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.05)}
+.scene.on .scene-emo{background:rgba(255,150,64,.2)}
+.scene-name{font-size:12.5px;font-weight:600;color:var(--text);display:block}
+.scene-desc{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.45}
+.scene-mix{font-family:var(--mono);font-size:9.5px;color:var(--dim);text-align:right;line-height:1.5;max-width:96px;white-space:pre-line}
+.scene.on .scene-mix{color:var(--accent-2)}
+
+.breath-stage{
+  position:relative;display:grid;place-items:center;height:186px;
+  border-radius:12px;background:radial-gradient(circle at 50% 48%, #1d1913, #141110 72%);
+  border:1px solid var(--line);overflow:hidden;
+}
+.breath-halo{
+  position:absolute;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,150,64,.22), transparent 68%);
+  transition:transform 4s ease-in-out, opacity 1s ease;
+}
+.breath-circle{
+  position:relative;width:104px;height:104px;border-radius:50%;
+  display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle at 34% 28%, rgba(255,214,171,.92), rgba(243,139,54,.92) 58%, rgba(201,111,34,.94));
+  color:#2a1705;box-shadow:0 12px 34px -14px rgba(255,150,64,.85), inset 0 -6px 14px rgba(0,0,0,.16);
+  transform:scale(.72);
+  transition:transform 4s cubic-bezier(.37,0,.63,1), filter .3s ease;
+}
+.breath-circle.inhale{transform:scale(1.05);transition-duration:4s}
+.breath-circle.hold{transform:scale(1.05);transition-duration:.25s}
+.breath-circle.exhale{transform:scale(.72);transition-duration:6s}
+.breath-circle.idle{transform:scale(.8);transition-duration:.6s;filter:saturate(.5) brightness(.8)}
+.breath-phase{font-size:15px;font-weight:700;letter-spacing:2px}
+.breath-sec{font-family:var(--mono);font-size:11.5px;opacity:.7;margin-top:1px}
+.breath-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.breath-remain{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.breath-remain b{color:var(--accent-2);font-size:15px}
+
+.dim-row{display:flex;align-items:center;gap:10px}
+.dim-val{font-family:var(--mono);font-size:13px;color:var(--accent-2);width:46px;text-align:right;flex:0 0 auto}
+.dim-preview{
+  height:34px;border-radius:9px;border:1px solid var(--line);position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#3b2f22,#6b4a2b 48%,#8d5f30);
+}
+.dim-preview::after{
+  content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .12s linear;
+}
+.dim-note{
+  display:flex;gap:7px;font-size:11px;color:var(--muted);line-height:1.6;
+  padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+.dim-note .ic{color:var(--accent);flex:0 0 auto}
+
+.keys{display:flex;flex-direction:column;gap:7px;font-size:11.5px;color:var(--muted)}
+.key-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.key-row .kk{display:flex;gap:3px;align-items:center;flex:0 0 auto}
+.demo-cta{
+  display:flex;align-items:center;gap:10px;padding:11px;border-radius:11px;
+  background:linear-gradient(100deg, rgba(255,150,64,.16), rgba(255,150,64,.03));
+  border:1px solid var(--accent-line);
+}
+.demo-cta .txt{flex:1;min-width:0}
+.demo-cta strong{display:block;font-size:12.5px;color:#ffd9b0}
+.demo-cta span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px;line-height:1.5}
+
+/* ==========================================================================
+   11. 浮动元素：遮罩层 / 迷你窗 / 提示 / 弹窗 / 引导
+   ========================================================================== */
+#dimmer{
+  position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;
+  z-index:9000;transition:opacity .12s linear;
+}
+.soft-hint{
+  position:fixed;left:20px;bottom:20px;z-index:8000;
+  max-width:320px;padding:11px 14px;border-radius:12px;
+  background:rgba(31,26,21,.96);
+  border:1px solid var(--accent-line);
+  box-shadow:0 18px 40px -20px rgba(0,0,0,.95), 0 0 0 1px rgba(255,150,64,.08);
+  display:flex;gap:10px;align-items:flex-start;
+  opacity:0;transform:translateY(10px);pointer-events:none;
+  transition:opacity .55s ease, transform .55s ease;
+}
+.soft-hint.show{opacity:1;transform:none;pointer-events:auto}
+.soft-hint .emo{font-size:18px;line-height:1.2}
+.soft-hint strong{display:block;font-size:12.5px;color:#ffd6ab;margin-bottom:2px}
+.soft-hint p{font-size:11.5px;color:var(--muted);line-height:1.55}
+
+#miniCard{
+  position:fixed;z-index:8500;display:none;flex-direction:column;
+  width:252px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(178deg,#241f1a,#181410);
+  border:1px solid var(--accent-line);
+  box-shadow:0 22px 48px -20px rgba(0,0,0,.95), 0 0 0 1px rgba(255,150,64,.12);
+  user-select:none;
+}
+#miniCard.on{display:flex}
+.mini-head{
+  display:flex;align-items:center;gap:7px;padding:7px 9px;
+  background:linear-gradient(90deg, rgba(255,150,64,.18), rgba(255,150,64,.03));
+  border-bottom:1px solid var(--line);cursor:grab;
+}
+.mini-head:active{cursor:grabbing}
+.mini-head b{font-size:11px;font-weight:650;color:#ffd6ab;letter-spacing:.3px}
+.mini-head .close{
+  margin-left:auto;appearance:none;border:0;background:transparent;color:var(--dim);
+  cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;border-radius:5px;
+}
+.mini-head .close:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.mini-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.mini-digits{font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-1px;text-align:center;line-height:1.1}
+.mini-phase{font-size:10.5px;color:var(--muted);text-align:center;letter-spacing:.6px}
+.mini-track{font-size:10px;color:var(--dim);text-align:center;line-height:1.5;min-height:15px}
+.mini-btns{display:flex;gap:6px;justify-content:center}
+.mini-note{font-size:9px;color:#6d6459;text-align:center;line-height:1.45;border-top:1px solid var(--line);padding-top:6px}
+
+#toasts{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+  z-index:9300;display:flex;flex-direction:column;gap:8px;align-items:center;
+  width:min(440px,calc(100vw - 32px));pointer-events:none;
+}
+.toast{
+  pointer-events:auto;width:100%;
+  display:flex;align-items:flex-start;gap:9px;
+  padding:10px 13px;border-radius:11px;
+  background:rgba(35,29,23,.97);
+  border:1px solid var(--line-2);
+  box-shadow:0 16px 38px -18px rgba(0,0,0,.95);
+  font-size:12px;color:var(--text-2);line-height:1.5;
+  animation:toastIn .3s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.toast.out{animation:toastOut .28s ease forwards}
+.toast .emo{font-size:14px;flex:0 0 auto;line-height:1.35}
+.toast .msg{flex:1;min-width:0}
+.toast .msg b{color:var(--text)}
+.toast .act{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.toast .t-close{
+  appearance:none;border:0;background:transparent;color:var(--dim);cursor:pointer;
+  font-size:13px;line-height:1;padding:1px 3px;border-radius:4px;flex:0 0 auto;
+}
+.toast .t-close:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.toast.ok{border-color:rgba(99,207,155,.42)}
+.toast.warn{border-color:var(--accent-line)}
+.toast.err{border-color:rgba(255,111,111,.45)}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+
+.modal{
+  position:fixed;inset:0;z-index:9600;display:none;
+  padding:20px;
+  background:rgba(8,6,5,.72);
+  backdrop-filter:blur(6px);
+}
+.modal.on{display:grid;place-items:center}
+.modal-box{
+  width:min(460px,100%);max-height:86vh;overflow:auto;
+  border-radius:18px;background:linear-gradient(178deg,#231e19,#171310);
+  border:1px solid var(--line-2);
+  box-shadow:0 34px 70px -30px #000;
+  animation:modalIn .28s cubic-bezier(.2,.9,.3,1.15) both;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;gap:9px;padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:13.5px;font-weight:650;letter-spacing:.3px}
+.modal-head .close{
+  margin-left:auto;appearance:none;border:1px solid var(--line);background:transparent;
+  color:var(--muted);cursor:pointer;width:26px;height:26px;border-radius:8px;font-size:13px;
+}
+.modal-head .close:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:14px}
+
+/* 拉伸指引 */
+.stretch-stage{
+  display:grid;place-items:center;gap:9px;text-align:center;
+  padding:16px 12px;border-radius:14px;
+  background:radial-gradient(circle at 50% 30%, rgba(255,150,64,.15), rgba(0,0,0,0) 70%), rgba(0,0,0,.26);
+  border:1px solid var(--line);
+}
+.stretch-emo{font-size:52px;line-height:1;filter:drop-shadow(0 8px 18px rgba(255,150,64,.35))}
+.stretch-title{font-size:14.5px;font-weight:650;color:var(--text)}
+.stretch-desc{font-size:11.5px;color:var(--muted);line-height:1.6;max-width:320px}
+.stretch-timer{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--accent-2);letter-spacing:-.5px}
+.progress{height:6px;border-radius:99px;background:#2a231c;overflow:hidden}
+.progress i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#c96f22,#ff9640,#ffc27a);transition:width .3s linear}
+.steps-dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.steps-dots i{
+  width:7px;height:7px;border-radius:50%;background:#322b23;transition:all .2s ease;
+}
+.steps-dots i.on{background:var(--accent);box-shadow:0 0 8px rgba(255,150,64,.6)}
+.steps-dots i.done{background:rgba(255,150,64,.42)}
+.modal-foot{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 引导演示 */
+#tourLayer{position:fixed;inset:0;z-index:10000;display:none}
+#tourLayer.on{display:block}
+#tourDim{
+  position:absolute;inset:0;background:rgba(9,7,6,.64);pointer-events:none;
+  transition:opacity .3s ease;
+}
+.tour-target{
+  position:relative !important;z-index:10001 !important;
+  box-shadow:0 0 0 2px var(--accent), 0 0 46px rgba(255,150,64,.42), 0 26px 60px -24px #000 !important;
+  border-radius:var(--r);
+  transition:box-shadow .25s ease;
+}
+.tour-bubble{
+  position:fixed;z-index:10002;
+  width:min(330px,calc(100vw - 32px));
+  padding:13px 14px 12px;border-radius:14px;
+  background:linear-gradient(178deg,#2a231c,#1b1712);
+  border:1px solid var(--accent-line);
+  box-shadow:0 28px 60px -26px #000, 0 0 0 1px rgba(255,150,64,.1);
+  transition:top .28s ease, left .28s ease, opacity .2s ease;
+}
+.tour-step-no{
+  font-family:var(--mono);font-size:10px;color:var(--accent-2);
+  letter-spacing:1.2px;margin-bottom:3px;
+}
+.tour-bubble h4{font-size:13.5px;font-weight:700;color:#ffdcb6;margin-bottom:5px}
+.tour-bubble p{font-size:11.8px;color:var(--text-2);line-height:1.62}
+.tour-bubble p em{font-style:normal;color:var(--accent-2);font-weight:600}
+.tour-progress{height:3px;border-radius:99px;background:#3a3128;overflow:hidden;margin:10px 0 9px}
+.tour-progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c96f22,#ffc27a);border-radius:99px}
+.tour-btns{display:flex;gap:6px;align-items:center}
+.tour-count{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto}
+.tour-arrow{
+  position:absolute;width:13px;height:13px;background:linear-gradient(135deg,#2a231c,#241e18);
+  border-left:1px solid var(--accent-line);border-top:1px solid var(--accent-line);
+  transform:rotate(45deg);
+}
+
+/* 关于面板 */
+#about{
+  position:fixed;inset:0;z-index:9400;display:none;
+  background:rgba(8,6,5,.6);backdrop-filter:blur(4px);
+}
+#about.on{display:block}
+.about-panel{
+  position:absolute;right:0;top:0;bottom:0;
+  width:min(430px,100%);overflow-y:auto;
+  background:linear-gradient(180deg,#1e1a15,#12100d);
+  border-left:1px solid var(--line-2);
+  box-shadow:-24px 0 60px -30px #000;
+  animation:slideIn .28s ease both;
+}
+@keyframes slideIn{from{transform:translateX(28px);opacity:.4}to{transform:none;opacity:1}}
+.about-head{
+  position:sticky;top:0;z-index:2;
+  display:flex;align-items:center;gap:9px;padding:14px 16px;
+  background:rgba(24,20,16,.96);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(8px);
+}
+.about-head h3{font-size:14px;font-weight:650}
+.about-body{padding:16px;display:flex;flex-direction:column;gap:14px}
+.about-sec h4{
+  font-size:11px;letter-spacing:1px;color:var(--accent-2);
+  text-transform:uppercase;margin-bottom:6px;
+}
+.about-sec p,.about-sec li{font-size:12px;color:var(--text-2);line-height:1.72}
+.about-sec ul{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:5px}
+.about-sec li::marker{color:var(--accent-3)}
+.about-sec code{
+  font-family:var(--mono);font-size:11px;padding:1px 5px;border-radius:4px;
+  background:rgba(255,255,255,.07);color:#ffd9b3;
+}
+.about-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:2px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.kv span{color:var(--dim)}
+.kv b{font-weight:600;color:var(--text-2);font-family:var(--mono);text-align:right}
+
+/* ==========================================================================
+   11b. 补充：呼吸进度环 / 引导层指针事件 / toast 副标题 / 调光预览
+   ========================================================================== */
+.breath-ring{
+  position:absolute;width:170px;height:170px;transform:rotate(-90deg);
+  pointer-events:none;left:50%;top:50%;margin:-85px 0 0 -85px;
+}
+.breath-ring .bgc{fill:none;stroke:#2c251e;stroke-width:3}
+.breath-ring .arc{
+  fill:none;stroke:#ff9640;stroke-width:3;stroke-linecap:round;
+  filter:drop-shadow(0 0 5px rgba(255,150,64,.55));
+  transition:stroke-dashoffset .3s linear;
+}
+#tourLayer{pointer-events:none}
+.tour-bubble{pointer-events:auto}
+.toast .msg .sub{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.55}
+.dim-preview{--dim:0}
+.dim-preview::after{opacity:var(--dim,0)}
+
+/* ==========================================================================
+   12. 响应式：≥1280 / 768–1279 / ≤767
+   ========================================================================== */
+@media (max-width:1279px){
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:16px 16px 90px}
+  .c-timer,.c-audio,.c-sed,.c-todo{grid-column:span 3}
+  .c-chart{grid-column:span 6}
+  .c-scene,.c-breath,.c-dim{grid-column:span 2}
+  .timer-body{gap:16px}
+  .ring-wrap{width:190px;height:190px}
+  .timer-digits{font-size:40px}
+  .sed-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:1023px){
+  .c-timer,.c-todo{grid-column:span 6}
+  .c-audio,.c-sed{grid-column:span 3}
+  .c-scene,.c-breath{grid-column:span 3}
+  .c-dim,.c-guide{grid-column:span 3}
+}
+@media (max-width:767px){
+  body{font-size:13.5px}
+  .topbar{padding:10px 13px;gap:10px}
+  .brand-sub{display:none}
+  .top-stats{order:3;width:100%;margin-left:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .pill{justify-content:center;padding:5px 3px;font-size:10.5px;gap:3px}
+  .pill i{display:none}
+  .pill b{font-size:11px}
+  .top-actions{margin-left:auto}
+  .top-actions .btn{padding:7px 10px;font-size:11.5px}
+  .lang-switch{padding:2px}
+  .lang-btn{padding:4px 6px;font-size:10.5px}
+  .grid{grid-template-columns:1fr;gap:12px;padding:12px 12px 100px}
+  .grid > .card,.c-timer,.c-audio,.c-sed,.c-todo,.c-chart,.c-scene,.c-breath,.c-dim,.c-guide{grid-column:1/-1}
+  .card-body{padding:13px}
+  .ring-wrap{width:min(238px,72vw);height:min(238px,72vw)}
+  .timer-digits{font-size:min(52px,13vw)}
+  .timer-side{flex:1 1 100%;min-width:0}
+  .settings-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settings-row .btn{grid-column:span 2}
+  .sed-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .sed-stat{padding:7px 8px}
+  .sed-stat b{font-size:13px}
+  .sed-clock{font-size:29px}
+  .todo-list{max-height:none}
+  #miniCard{width:min(252px,74vw)}
+  #toasts{bottom:14px}
+  .soft-hint{left:12px;right:12px;bottom:12px;max-width:none}
+  .about-panel{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+@media print{body{background:#fff}.topbar,.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<!-- 全局 SVG 渐变定义（供计时环引用，无外部资源） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffc27a"></stop>
+      <stop offset="55%" stop-color="#ff9640"></stop>
+      <stop offset="100%" stop-color="#e0691d"></stop>
+    </linearGradient>
+    <linearGradient id="ringGradBreak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#bcd6ff"></stop>
+      <stop offset="55%" stop-color="#6fb2ff"></stop>
+      <stop offset="100%" stop-color="#3d7ed1"></stop>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- 护眼调光遮罩（视觉调光，非系统亮度） -->
+<div id="dimmer" aria-hidden="true"></div>
+
+<!-- ============================ 顶部栏 ============================ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo" aria-hidden="true">🎯</span>
+    <div>
+      <h1>工位专注小助手</h1>
+      <div class="brand-sub">离线单文件 · 番茄 · 混音 · 起身 · 数据</div>
+    </div>
+  </div>
+  <div class="top-stats">
+    <div class="pill" title="今日完成的番茄数"><i>🍅</i><span>今日番茄</span><b id="statPomo">0</b></div>
+    <div class="pill" title="今日累计专注分钟"><i>⏳</i><span>专注</span><b id="statMin">0</b><span style="font-size:10px">min</span></div>
+    <div class="pill" title="今日累计坐姿时长"><i>🪑</i><span>坐姿</span><b id="statSed">0m</b></div>
+    <div class="pill" title="今日起身次数"><i>🧍</i><span>起身</span><b id="statStand">0</b></div>
+  </div>
+  <div class="top-actions">
+    <button id="btnDemo" class="btn btn-accent" title="约 2 分钟的引导式演示">▶ 2 分钟演示</button>
+    <button id="btnMini" class="btn" title="画中画 / 浮动迷你窗">◱ 迷你窗</button>
+    <button id="btnAbout" class="btn btn-ghost">关于与限制</button>
+    <div class="lang-switch" id="langSwitch" role="group" aria-label="语言切换" data-i18n-skip>
+      <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="Switch to English">EN</button>
+      <button class="lang-btn on" type="button" data-lang="zh" aria-pressed="true" title="切换到中文">中</button>
+    </div>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- ======================= 番茄钟 ======================= -->
+  <section class="card c-timer" id="cardTimer">
+    <div class="card-head">
+      <h2><span class="emo">🍅</span>番茄专注</h2>
+      <div class="tabs" id="phaseTabs" role="tablist" aria-label="阶段切换">
+        <button class="tab on" data-phase="focus" role="tab">专注</button>
+        <button class="tab" data-phase="short" role="tab">短休</button>
+        <button class="tab" data-phase="long" role="tab">长休</button>
+      </div>
+      <span class="tag spacer" id="autoTag">自动接续</span>
+    </div>
+    <div class="card-body">
+      <div class="timer-body">
+        <div class="ring-wrap" id="ringWrap">
+          <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="ring-bg" cx="100" cy="100" r="88"></circle>
+            <circle class="ring-arc" id="ringArc" cx="100" cy="100" r="88"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="timer-digits" id="timerDigits">25:00</div>
+            <div class="timer-phase" id="timerPhaseLabel">专注 · 第 1 轮</div>
+            <div class="timer-hint" id="timerHint">准备开始</div>
+          </div>
+        </div>
+        <div class="timer-side">
+          <div class="timer-actions">
+            <button id="btnStart" class="btn btn-accent btn-lg">开始专注</button>
+            <button id="btnSkip" class="btn" title="跳过当前阶段">跳过</button>
+            <button id="btnReset" class="btn btn-ghost" title="重置当前阶段">重置</button>
+          </div>
+          <div class="rounds">
+            <span class="rounds-label">本轮进度</span>
+            <span id="roundDots" style="display:flex;gap:6px"></span>
+            <span class="rounds-label" id="roundsText">0 / 4</span>
+          </div>
+          <div class="settings-row">
+            <div class="fld"><label for="inFocus">专注</label><input id="inFocus" type="number" min="1" max="180" step="1" value="25" aria-label="专注时长（分钟）"></div>
+            <div class="fld"><label for="inShort">短休</label><input id="inShort" type="number" min="1" max="60" step="1" value="5" aria-label="短休时长（分钟）"></div>
+            <div class="fld"><label for="inLong">长休</label><input id="inLong" type="number" min="1" max="90" step="1" value="20" aria-label="长休时长（分钟）"></div>
+            <div class="fld"><label for="inEvery">长休间隔</label><input id="inEvery" type="number" min="2" max="12" step="1" value="4" aria-label="每几轮进入长休"></div>
+            <button id="btnApplyDurations" class="btn btn-soft">应用自定义时长</button>
+          </div>
+          <div class="flow" id="timerFlow" aria-label="阶段流程示意"></div>
+          <div class="row-inline">
+            <label><input type="checkbox" id="chkAuto" checked> 自动进入下一阶段</label>
+            <span class="spacer"></span>
+            <button id="btnNotifyPerm" class="btn btn-xs btn-ghost">开启桌面通知</button>
+            <span class="tag" id="permTag">通知：未授权</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 音频混音 ======================= -->
+  <section class="card c-audio" id="cardAudio">
+    <div class="card-head">
+      <h2><span class="emo">🎧</span>白噪音混音</h2>
+      <span class="tag spacer">Web Audio 实时合成</span>
+    </div>
+    <div class="card-body">
+      <div class="viz-wrap">
+        <canvas id="vizCanvas" aria-label="实时频谱与波形可视化"></canvas>
+        <div class="viz-label">SPECTRUM / <b>WAVEFORM</b></div>
+      </div>
+      <div class="tracks" id="trackList"></div>
+      <div class="mix-foot">
+        <div class="master">
+          <span>主音量</span>
+          <input type="range" id="masterVol" min="0" max="100" value="80" aria-label="主音量">
+          <span class="track-vol" id="masterVal">80%</span>
+        </div>
+        <button id="btnMuteAll" class="btn btn-xs btn-ghost">全部停止</button>
+      </div>
+      <div class="hint-line" data-i18n-html="audioNote">全部为噪声源 + 滤波器 + LFO 实时合成，<b>无音频文件</b>。切到其它标签页音频仍持续播放（仅可视化暂停绘制）。</div>
+    </div>
+  </section>
+
+  <!-- ======================= 久坐提醒 ======================= -->
+  <section class="card c-sed" id="cardSed">
+    <div class="card-head">
+      <h2><span class="emo">🧍</span>久坐提醒</h2>
+      <span class="tag tag-on spacer" id="sedStateTag">计时中</span>
+    </div>
+    <div class="card-body">
+      <div class="sed-top">
+        <div>
+          <div class="sed-clock" id="sedClock">45:00</div>
+          <div class="sed-cap" id="sedClockCap">距下次提醒</div>
+        </div>
+        <div class="sed-grid" style="width:100%">
+          <div class="sed-stat"><span>本次已坐</span><b id="sedSit">0m</b></div>
+          <div class="sed-stat"><span>今日累计</span><b id="sedToday">0m</b></div>
+          <div class="sed-stat"><span>起身次数</span><b id="sedStands">0</b></div>
+        </div>
+      </div>
+      <div class="sed-bar" id="sedBar"><i id="sedBarFill"></i></div>
+      <div class="sed-actions">
+        <button id="btnSedToggle" class="btn btn-xs">暂停计时</button>
+        <button id="btnSedStand" class="btn btn-xs btn-soft">我已起身</button>
+        <span class="fld-inline">间隔 <input id="sedLimit" type="number" min="5" max="180" step="5" value="45" aria-label="久坐提醒间隔（分钟）"> 分钟</span>
+        <button id="btnSedNotify" class="btn btn-xs btn-ghost">开启桌面通知</button>
+      </div>
+      <div class="alert" id="sedAlert">
+        <div class="alert-title"><span aria-hidden="true">⏰</span>坐满 <span id="sedLimitShow">45</span> 分钟了，起身走两步吧</div>
+        <p>肩膀后展、挺直腰背、看一眼远处。选一个：</p>
+        <div class="alert-btns">
+          <button class="btn btn-xs" data-snooze="5">延后 5 分钟</button>
+          <button class="btn btn-xs" data-snooze="10">延后 10 分钟</button>
+          <button class="btn btn-xs btn-accent" id="btnStandNow">立即起身</button>
+        </div>
+      </div>
+      <div class="hint-line" data-i18n-html="sedNote">提前 <b id="sedWarnShow">2</b> 分钟在右下角淡入软预警（不弹窗）；到点才触发桌面通知与页内提示。今日累计坐姿时长与起身次数自动保存。</div>
+    </div>
+  </section>
+
+  <!-- ======================= 待办 ======================= -->
+  <section class="card c-todo" id="cardTodo">
+    <div class="card-head">
+      <h2><span class="emo">✅</span>今日待办</h2>
+      <span class="tag spacer" id="todoMeta">0 / 0 完成</span>
+    </div>
+    <div class="card-body">
+      <form class="todo-add" id="todoForm" autocomplete="off">
+        <input type="text" id="todoInput" maxlength="80" placeholder="添加一个任务，回车确认（例如：整理周报大纲）" aria-label="新任务内容">
+        <button class="btn btn-accent" type="submit">添加</button>
+      </form>
+      <div class="todo-list" id="todoList"></div>
+      <div class="hint-line" data-i18n-html="todoNote">点任务文字 = 设为 <b>当前任务</b>（橙色高亮）；每完成一个番茄自动给它 <b>+1 🍅</b>。<b>↑↓</b> 排序，<b>×</b> 删除。</div>
+    </div>
+  </section>
+
+  <!-- ======================= 近 7 天图表 ======================= -->
+  <section class="card c-chart" id="cardChart">
+    <div class="card-head">
+      <h2><span class="emo">📊</span>近 7 天数据</h2>
+      <div class="legend">
+        <span><i class="lg-min"></i>专注分钟</span>
+        <span><i class="lg-pon"></i>番茄数</span>
+      </div>
+      <div class="spacer" style="display:flex;gap:6px">
+        <button id="btnSeed" class="btn btn-xs btn-ghost">载入示例数据</button>
+        <button id="btnClearSeed" class="btn btn-xs btn-ghost">清除示例</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap"><canvas id="chartCanvas" aria-label="近 7 天专注分钟数与番茄完成数柱状图"></canvas></div>
+      <div class="chart-foot">
+        <span>7 天合计 <b id="chartSumMin">0</b> 分钟 · <b id="chartSumPomo">0</b> 个番茄</span>
+        <span class="spacer"></span>
+        <span id="chartNote"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 场景预设 ======================= -->
+  <section class="card c-scene" id="cardScene">
+    <div class="card-head">
+      <h2><span class="emo">🎚️</span>场景预设</h2>
+      <span class="tag spacer" id="sceneTag">未选择</span>
+    </div>
+    <div class="card-body">
+      <div class="scene-list" id="sceneList"></div>
+      <div class="hint-line" data-i18n-html="sceneNote">一键套用「音轨 + 独立音量」组合；当前混音会自动记住，<b>进入专注模式时自动恢复</b>。</div>
+    </div>
+  </section>
+
+  <!-- ======================= 呼吸小游戏 ======================= -->
+  <section class="card c-breath" id="cardBreath">
+    <div class="card-head">
+      <h2><span class="emo">🌿</span>1 分钟呼吸</h2>
+      <span class="tag spacer">4-4-6 节拍</span>
+    </div>
+    <div class="card-body">
+      <div class="breath-stage">
+        <div class="breath-halo" id="breathHalo"></div>
+        <div class="breath-circle idle" id="breathCircle">
+          <div>
+            <div class="breath-phase" id="breathPhase">准备</div>
+            <div class="breath-sec" id="breathPhaseSec">4-4-6</div>
+          </div>
+        </div>
+      </div>
+      <div class="breath-foot">
+        <button id="btnBreath" class="btn btn-accent">开始呼吸</button>
+        <span class="breath-remain">剩余 <b id="breathRemain">60</b>s</span>
+        <span class="spacer"></span>
+        <span class="tag" id="breathCycle">第 0 轮</span>
+      </div>
+      <div class="hint-line" data-i18n-html="breathNote">吸气 4s → 屏息 4s → 呼气 6s，一分钟约 4 轮。用它替代「休息时刷手机」。</div>
+    </div>
+  </section>
+
+  <!-- ======================= 护眼调光 ======================= -->
+  <section class="card c-dim" id="cardDim">
+    <div class="card-head">
+      <h2><span class="emo">🌙</span>护眼调光</h2>
+      <span class="tag spacer" id="dimTag">0%</span>
+    </div>
+    <div class="card-body">
+      <div class="dim-preview" id="dimPreview"></div>
+      <div class="dim-row">
+        <input type="range" id="dimRange" min="0" max="60" step="1" value="0" aria-label="视觉调光强度">
+        <span class="dim-val" id="dimVal">0%</span>
+      </div>
+      <div class="dim-note" data-i18n-html="dimNote">
+        <span class="ic" aria-hidden="true">ℹ️</span>
+        <span>浏览器无法修改系统亮度，此处为 <b>视觉调光</b>：在全屏叠加半透明黑色遮罩（0–60%），仅影响本页面显示。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 快捷键与说明 ======================= -->
+  <section class="card c-guide" id="cardKeys">
+    <div class="card-head">
+      <h2><span class="emo">⌨️</span>快捷操作</h2>
+      <span class="tag spacer">零学习成本</span>
+    </div>
+    <div class="card-body">
+      <div class="keys">
+        <div class="key-row"><span class="kk"><span class="kbd">Space</span></span><span>开始 / 暂停当前阶段</span></div>
+        <div class="key-row"><span class="kk"><span class="kbd">Ctrl</span>+<span class="kbd">1</span></span><span>切到专注模式</span></div>
+        <div class="key-row"><span class="kk"><span class="kbd">Ctrl</span>+<span class="kbd">2</span></span><span>切到休息模式（短休）</span></div>
+      </div>
+      <div class="hint-line" data-i18n-html="keysNote">快捷键<b>仅应用窗口聚焦时有效</b>，属浏览器沙箱限制；页面已对空格调用 <b>preventDefault</b>，不会滚动页面。部分浏览器把 <span class="kbd">Ctrl</span>+<span class="kbd">1/2</span> 用于切换标签页，会优先被浏览器拦截。</div>
+      <div class="demo-cta">
+        <div class="txt">
+          <strong>第一次使用？直接点「▶ 2 分钟演示」</strong>
+          <span>引导会依次高亮：番茄计时 → 白噪音混音 → 久坐提醒 → 待办联动 → 数据图表。</span>
+        </div>
+        <button id="btnDemo2" class="btn btn-accent btn-xs">开始</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================ 浮层 ============================ -->
+
+<!-- 角落软预警（久坐前 2 分钟，不弹窗） -->
+<div class="soft-hint" id="softHint" role="status" aria-live="polite">
+  <span class="emo" aria-hidden="true">🪑</span>
+  <div>
+    <strong id="softHintTitle">再坐 2 分钟就该起身了</strong>
+    <p id="softHintBody">趁现在把肩颈往后打开，准备站起来走两步。</p>
+  </div>
+</div>
+
+<!-- 页内降级的迷你浮层卡片（可拖动） -->
+<div id="miniCard" role="dialog" aria-label="迷你计时浮层">
+  <div class="mini-head" id="miniDrag">
+    <span aria-hidden="true">🍅</span><b>迷你专注窗</b>
+    <button class="close" id="miniClose" title="关闭" aria-label="关闭迷你窗">✕</button>
+  </div>
+  <div class="mini-body">
+    <div class="mini-phase" id="miniPhase">专注 · 第 1 轮</div>
+    <div class="mini-digits" id="miniDigits">25:00</div>
+    <div class="mini-track" id="miniTrack">当前无音轨</div>
+    <div class="mini-btns">
+      <button class="btn btn-xs btn-accent" id="miniToggle">开始</button>
+      <button class="btn btn-xs" id="miniSkip">跳下一阶段</button>
+    </div>
+    <div class="mini-note" id="miniNote">页内浮动卡片（拖动标题栏可移动）</div>
+  </div>
+</div>
+
+<!-- 页内提示 -->
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<!-- 拉伸指引弹窗 -->
+<div class="modal" id="stretchModal" role="dialog" aria-modal="true" aria-labelledby="stretchModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span aria-hidden="true">🤸</span>
+      <h3 id="stretchModalTitle">1 分钟工位拉伸</h3>
+      <span class="tag" id="stretchTag">4 步</span>
+      <button class="close" id="stretchClose" aria-label="关闭拉伸指引">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="stretch-stage">
+        <div class="stretch-emo" id="stretchEmo">🧍</div>
+        <div class="stretch-title" id="stretchTitle">起身站立</div>
+        <div class="stretch-desc" id="stretchDesc">双脚与肩同宽，重心均匀，肩颈放松。</div>
+        <div class="stretch-timer" id="stretchTimer">00:15</div>
+      </div>
+      <div class="progress"><i id="stretchProgress"></i></div>
+      <div class="steps-dots" id="stretchDots"></div>
+      <div class="hint-line" id="stretchFoot">本动作完成后自动进入下一步；全部结束会记录 1 次起身。</div>
+      <div class="modal-foot">
+        <button class="btn btn-xs" id="stretchPrev">上一步</button>
+        <button class="btn btn-xs" id="stretchNext">下一步</button>
+        <button class="btn btn-xs btn-accent" id="stretchDone">结束拉伸</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 引导演示层 -->
+<div id="tourLayer">
+  <div id="tourDim"></div>
+  <div class="tour-bubble" id="tourBubble">
+    <div class="tour-step-no" id="tourStepNo">演示 1 / 5</div>
+    <h4 id="tourTitle">番茄计时</h4>
+    <p id="tourText">说明文本</p>
+    <div class="tour-progress"><i id="tourProgress"></i></div>
+    <div class="tour-btns">
+      <button class="btn btn-xs btn-ghost" id="tourPrev">上一步</button>
+      <button class="btn btn-xs btn-accent" id="tourNext">下一步</button>
+      <button class="btn btn-xs btn-ghost" id="tourExit">结束</button>
+      <span class="tour-count" id="tourCount">1 / 5</span>
+    </div>
+    <div class="tour-arrow" id="tourArrow" style="top:-7px;left:26px;transform:rotate(45deg)"></div>
+  </div>
+</div>
+
+<!-- 关于与限制说明 -->
+<div id="about">
+  <aside class="about-panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="about-head">
+      <span aria-hidden="true">📌</span>
+      <h3 id="aboutTitle">关于与限制说明</h3>
+      <button class="close" id="aboutClose" aria-label="关闭说明" style="margin-left:auto;appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;width:26px;height:26px;border-radius:8px;font-size:13px">✕</button>
+    </div>
+    <div class="about-body">
+      <div class="about-sec">
+        <h4>这是什么</h4>
+        <p data-i18n-html="aboutIntro">一个<b>单文件、纯离线</b>的工位专注原型：番茄钟 + 实时合成白噪音混音 + 渐进式久坐提醒 + 待办联动 + 近 7 天数据可视化。双击本文件即可运行，不联网、不上传、无外部依赖。</p>
+      </div>
+      <div class="about-sec">
+        <h4>技术实现</h4>
+        <div class="kv"><span>音频</span><b>Web Audio 实时合成（7 轨噪声）</b></div>
+        <div class="kv"><span>可视化</span><b>AnalyserNode + canvas 手绘</b></div>
+        <div class="kv"><span>图表</span><b>原生 canvas，高 DPI 适配</b></div>
+        <div class="kv"><span>存储</span><b>localStorage 本地</b></div>
+        <div class="kv"><span>迷你窗</span><b id="aboutPip">检测中…</b></div>
+        <div class="kv"><span>桌面通知</span><b id="aboutNotify">检测中…</b></div>
+        <div class="kv"><span>上下文</span><b id="aboutCtx">检测中…</b></div>
+      </div>
+      <div class="about-sec">
+        <h4>如实说明的限制</h4>
+        <ul data-i18n-html="aboutLimits">
+          <li><b>PWA 安装与系统级通知需要以 http(s) 协议或 localhost 打开。</b>直接双击本地文件（file 协议）时，浏览器通常不提供「安装应用」，桌面通知也可能被静默拒绝——本应用会自动降级为<b>页内 toast + 轻提示音</b>，功能不中断。</li>
+          <li><b>系统托盘、窗口置顶、系统级全局热键纯浏览器不可实现。</b>页面无法驻留托盘，无法把窗口钉在最前，也无法在应用失焦时接收按键。</li>
+          <li><b>快捷键仅在应用窗口聚焦时有效</b>，这是浏览器沙箱限制；页面内已对空格 <code>preventDefault</code> 防止滚动。部分浏览器内核把 <code>Ctrl+1</code> / <code>Ctrl+2</code> 保留给标签页切换，会优先于页面生效。</li>
+          <li><b>音量与亮度受限于浏览器沙箱</b>：主音量只作用于本应用混音输出，无法改动系统音量；「护眼调光」是全屏半透明黑色遮罩的<b>视觉调光</b>，无法修改屏幕 / 系统亮度。</li>
+          <li><b>迷你窗</b>优先使用 Document Picture-in-Picture；不支持的浏览器降级为页内可拖动浮层卡片。画中画窗口与页面同源，关闭主页面即销毁。</li>
+          <li><b>后台计时精度</b>：切到其他标签页后浏览器会限制定时器频率，本应用用「截止时间戳」计算剩余时间，回到页面立即校准，音频不受影响；但极低频率下阶段切换的提示可能延后零点几秒到数秒。</li>
+          <li><b>数据仅存本机</b>：清空浏览器站点数据 / 换浏览器 / 无痕模式都会丢失记录；不做任何云端同步。</li>
+        </ul>
+      </div>
+      <div class="about-sec">
+        <h4>数据与隐私</h4>
+        <p data-i18n-html="aboutData">全部记录保存在本机 localStorage，键名 <code>workstationFocus.v2</code>。可在此清空本应用数据：</p>
+        <div class="about-foot">
+          <button class="btn btn-xs btn-soft" id="btnSeedAbout">载入示例数据</button>
+          <button class="btn btn-xs btn-danger" id="btnWipe">清空本应用全部数据</button>
+        </div>
+      </div>
+      <div class="about-sec">
+        <h4>预期行为备忘</h4>
+        <p data-i18n-html="aboutPolicy">浏览器要求「先有用户操作」才允许播放声音，因此首次点击任一音轨 / 演示按钮后才会有声音；这是自动播放策略，不是故障。</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ==========================================================================
+   1. 配置常量（所有可调参数集中于此，便于评审）
+   ========================================================================== */
+var CFG = {
+  STORE_KEY: 'workstationFocus.v2',
+  APP_TITLE: '工位专注小助手',
+  POMO: { focus: 25, short: 5, long: 20, longEvery: 4 },
+  SED: { limit: 45, warn: 2 },
+  DEMO_STEP_MS: 24000,          // 5 步 × 24s ≈ 2 分钟
+  TICK_MS: 200,
+  BREATH: { inhale: 4, hold: 4, exhale: 6, total: 60 },
+  RELEASE_HOLD_MS: 400,
+  SCENES: [
+    { id: 'deep', name: '深度工作', enName: 'Deep Work', emoji: '🕯️', desc: '褐噪声铺底 + 风扇稳态，低刺激长时段', enDesc: 'Brown-noise bed + steady fan for long, low-stimulation sessions', mix: { brown: 70, fan: 28, rain: 18 } },
+    { id: 'meeting', name: '会议准备', enName: 'Meeting Prep', emoji: '🗂️', desc: '粉噪声 + 咖啡厅底噪，模拟轻社交环境', enDesc: 'Pink noise + café ambience, like a quiet social space', mix: { pink: 46, cafe: 26, fan: 18 } },
+    { id: 'creative', name: '创意脑暴', enName: 'Creative Sprint', emoji: '💡', desc: '咖啡厅 + 海浪起伏，激发跳跃联想', enDesc: 'Café + rolling waves to spark loose associations', mix: { cafe: 52, waves: 38, white: 12 } }
+  ],
+  TRACKS: [
+    { id: 'white', name: '白噪声', enName: 'White Noise', icon: '▤', desc: '全频段均匀', enDesc: 'Even across all frequencies' },
+    { id: 'pink', name: '粉噪声', enName: 'Pink Noise', icon: '▥', desc: '低频更厚，柔和', enDesc: 'Fuller lows, softer feel' },
+    { id: 'brown', name: '褐噪声', enName: 'Brown Noise', icon: '▦', desc: '深沉包裹感', enDesc: 'Deep and enveloping' },
+    { id: 'rain', name: '雨声', enName: 'Rain', icon: '🌧', desc: '带通雨幕 + 颗粒', enDesc: 'Band-passed curtain + droplets' },
+    { id: 'cafe', name: '咖啡厅底噪', enName: 'Café Ambience', icon: '☕', desc: '人声频段缓移', enDesc: 'Slow drift in the vocal range' },
+    { id: 'fan', name: '风扇 / 空调', enName: 'Fan / AC', icon: '🌀', desc: '低通 + 电机抖动', enDesc: 'Low-pass + motor flutter' },
+    { id: 'waves', name: '海浪', enName: 'Ocean Waves', icon: '🌊', desc: 'LFO 扫频 + 起伏', enDesc: 'LFO sweep + rolling swells' }
+  ]
+};
+
+/* ==========================================================================
+   1.5 国际化（中 / 英，零外部资源）
+   --------------------------------------------------------------------------
+   设计要点：
+   - 静态文本在首次应用前快照原文，切回中文时逐节点还原，保证 100% 复原；
+   - 带内联标签的复杂段落用 data-i18n-html 整段替换，同样保留原文快照；
+   - 动态文案统一走 L(zh, en, vars)，中文分支与改造前逐字一致；
+   - 语言偏好独立存储，不写入业务数据，不影响历史 / 待办 / 设置。
+   ========================================================================== */
+var META_DESC = {
+  zh: '工位专注小助手：番茄钟、实时合成白噪音、久坐提醒、待办联动与近 7 天数据可视化。纯本地单文件，可离线运行。',
+  en: 'DeskRhythm — a single-file, fully offline workstation focus tool: Pomodoro timer, real-time synthesized white-noise mixer, progressive sedentary reminders, task linkage and 7-day data visualization.'
+};
+
+var I18N = {
+  KEY: 'workstationFocus.lang',
+  lang: 'zh',
+  _htmlOrig: {},
+
+  detect: function () {
+    var saved = '';
+    try { saved = localStorage.getItem(this.KEY) || ''; } catch (e) {}
+    if (saved === 'en' || saved === 'zh') return saved;
+    var nav = '';
+    try { nav = String(navigator.language || navigator.userLanguage || '').toLowerCase(); } catch (e) {}
+    return nav.indexOf('zh') === 0 ? 'zh' : 'en';
+  },
+
+  init: function () {
+    this.lang = this.detect();
+    this.syncDocument();
+    this.applyStatic();
+    this.renderSwitch();
+  },
+
+  save: function (lang) {
+    try { localStorage.setItem(this.KEY, lang); } catch (e) {}
+  },
+
+  set: function (lang) {
+    this.lang = lang;
+    this.save(lang);
+    this.syncDocument();
+    this.applyStatic();
+    this.renderSwitch();
+  },
+
+  syncDocument: function () {
+    var en = this.lang === 'en';
+    document.documentElement.setAttribute('lang', en ? 'en' : 'zh-CN');
+    document.title = en ? 'DeskRhythm' : '工位专注小助手';
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', en ? META_DESC.en : META_DESC.zh);
+  },
+
+  renderSwitch: function () {
+    var box = document.querySelector('#langSwitch');
+    if (!box) return;
+    var en = this.lang === 'en';
+    box.setAttribute('aria-label', en ? 'Language selector' : '语言切换');
+    var btns = box.querySelectorAll('.lang-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-lang') === this.lang;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var zhBtn = box.querySelector('[data-lang="zh"]');
+    if (zhBtn) {
+      zhBtn.textContent = en ? 'ZH' : '中';
+      zhBtn.setAttribute('title', en ? 'Switch to Chinese' : '切换到中文');
+    }
+    var enBtn = box.querySelector('[data-lang="en"]');
+    if (enBtn) enBtn.setAttribute('title', en ? 'Switch to English' : '切换为英文');
+  },
+
+  _translateText: function (raw) {
+    var key = raw.trim();
+    var en = this.textEn[key];
+    if (en === undefined) return null;
+    var lead = raw.match(/^\s*/)[0];
+    var tail = raw.match(/\s*$/)[0];
+    return lead + en + tail;
+  },
+
+  applyStatic: function () {
+    var en = this.lang === 'en';
+    var i, n;
+
+    /* 1) 复杂内联段落：整段快照替换（无交互子元素） */
+    var blocks = document.querySelectorAll('[data-i18n-html]');
+    for (i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      var key = el.getAttribute('data-i18n-html');
+      if (this._htmlOrig[key] === undefined) this._htmlOrig[key] = el.innerHTML;
+      var next = en ? this.htmlEn[key] : this._htmlOrig[key];
+      if (next !== undefined && el.innerHTML !== next) el.innerHTML = next;
+    }
+
+    /* 2) 文本节点：只处理字典命中的节点，快照原文并保留首尾空白 */
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    while ((n = walker.nextNode())) nodes.push(n);
+    for (i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var parent = node.parentNode;
+      if (!parent) continue;
+      var tag = (parent.nodeName || '').toLowerCase();
+      if (tag === 'script' || tag === 'style' || tag === 'noscript') continue;
+      if (parent.closest && parent.closest('[data-i18n-html], [data-i18n-skip]')) continue;
+      var rec = node.__i18n;
+      if (rec) {
+        if (en) {
+          if (node.nodeValue === rec.zh && rec.en !== null) node.nodeValue = rec.en;
+        } else if (node.nodeValue === rec.en) {
+          node.nodeValue = rec.zh;
+        }
+        continue;
+      }
+      var raw = node.nodeValue;
+      var tr = this._translateText(raw);
+      if (tr === null) continue;
+      node.__i18n = { zh: raw, en: tr };
+      if (en) node.nodeValue = tr;
+    }
+
+    /* 3) 属性：title / aria-label / placeholder */
+    var els = document.querySelectorAll('[title], [aria-label], [placeholder]');
+    var attrs = ['title', 'aria-label', 'placeholder'];
+    for (i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (e.closest && e.closest('[data-i18n-skip]')) continue;
+      if (!e.__i18nAttr) e.__i18nAttr = {};
+      for (var a = 0; a < attrs.length; a++) {
+        var name = attrs[a];
+        if (!e.hasAttribute(name)) continue;
+        var cur = e.getAttribute(name);
+        var ar = e.__i18nAttr[name];
+        if (ar) {
+          if (en && cur === ar.zh) e.setAttribute(name, ar.en);
+          else if (!en && cur === ar.en) e.setAttribute(name, ar.zh);
+          continue;
+        }
+        var atr = this.attrEn[cur.trim()];
+        if (atr === undefined) continue;
+        e.__i18nAttr[name] = { zh: cur, en: atr };
+        if (en) e.setAttribute(name, atr);
+      }
+    }
+  },
+
+  /* 静态文本字典：键为页面原文（去首尾空白） */
+  textEn: {
+    '工位专注小助手': 'DeskRhythm',
+    '离线单文件 · 番茄 · 混音 · 起身 · 数据': 'Offline single file · Focus · Mix · Move · Data',
+    '今日番茄': 'Pomodoros',
+    '专注': 'Focus',
+    '坐姿': 'Sitting',
+    '起身': 'Stand-ups',
+    '▶ 2 分钟演示': '▶ 2-min Demo',
+    '◱ 迷你窗': '◱ Mini Window',
+    '关于与限制': 'About & Limits',
+    '番茄专注': 'Pomodoro Focus',
+    '自动接续': 'Auto-continue',
+    '手动接续': 'Manual',
+    '准备开始': 'Ready to start',
+    '开始专注': 'Start focus',
+    '跳过': 'Skip',
+    '重置': 'Reset',
+    '本轮进度': 'Round progress',
+    '短休': 'Short',
+    '长休': 'Long',
+    '长休间隔': 'Long break every',
+    '应用自定义时长': 'Apply custom durations',
+    '自动进入下一阶段': 'Auto-start next phase',
+    '开启桌面通知': 'Enable desktop notifications',
+    '通知：未授权': 'Notifications: not granted',
+    '白噪音混音': 'White Noise Mixer',
+    'Web Audio 实时合成': 'Web Audio · real-time synthesis',
+    '主音量': 'Master volume',
+    '全部停止': 'Stop all',
+    '久坐提醒': 'Sedentary Reminder',
+    '计时中': 'Tracking',
+    '距下次提醒': 'Until next reminder',
+    '本次已坐': 'This session',
+    '今日累计': 'Today total',
+    '起身次数': 'Stand-ups',
+    '暂停计时': 'Pause timer',
+    '继续计时': 'Resume timer',
+    '我已起身': 'I’ve stood up',
+    '间隔': 'Every',
+    '分钟': 'min',
+    '坐满': 'You’ve been sitting for',
+    '分钟了，起身走两步吧': 'minutes — time to stand up and move.',
+    '肩膀后展、挺直腰背、看一眼远处。选一个：': 'Roll your shoulders back, sit tall, look into the distance. Pick one:',
+    '延后 5 分钟': 'Snooze 5 min',
+    '延后 10 分钟': 'Snooze 10 min',
+    '立即起身': 'Stand up now',
+    '今日待办': 'Today’s Tasks',
+    '0 / 0 完成': '0 / 0 done',
+    '添加': 'Add',
+    '近 7 天数据': 'Last 7 Days',
+    '专注分钟': 'Focus min',
+    '番茄数': 'Pomodoros',
+    '载入示例数据': 'Load sample data',
+    '清除示例': 'Clear sample',
+    '7 天合计': '7-day total',
+    '分钟 ·': 'min ·',
+    '个番茄': 'pomodoros',
+    '场景预设': 'Scene Presets',
+    '未选择': 'None selected',
+    '1 分钟呼吸': '1-Minute Breathing',
+    '4-4-6 节拍': '4-4-6 rhythm',
+    '准备': 'Ready',
+    '开始呼吸': 'Start breathing',
+    '剩余': 'Remaining',
+    '第 0 轮': 'Round 0',
+    /* 动态渲染：调光关闭态（View.setDim 写入 #dimTag，运行时切语言需能命中） */
+    '关闭': 'Off',
+    '护眼调光': 'Eye-care Dimming',
+    '快捷操作': 'Shortcuts',
+    '零学习成本': 'Zero learning curve',
+    '开始 / 暂停当前阶段': 'Start / pause current phase',
+    '切到专注模式': 'Switch to Focus',
+    '切到休息模式（短休）': 'Switch to break (short)',
+    '第一次使用？直接点「▶ 2 分钟演示」': 'First time? Hit “▶ 2-min Demo”',
+    '引导会依次高亮：番茄计时 → 白噪音混音 → 久坐提醒 → 待办联动 → 数据图表。': 'The tour highlights: Pomodoro → Noise mixer → Sedentary reminder → Tasks → Chart.',
+    '开始': 'Start',
+    '再坐 2 分钟就该起身了': 'Time to stand up in 2 min',
+    '趁现在把肩颈往后打开，准备站起来走两步。': 'Open up your shoulders and neck now, and get ready to stand up and walk a little.',
+    '迷你专注窗': 'Mini Focus',
+    '专注 · 第 1 轮': 'Focus · Round 1',
+    '当前无音轨': 'No track playing',
+    '跳下一阶段': 'Next phase',
+    '页内浮动卡片（拖动标题栏可移动）': 'In-page floating card (drag the header to move)',
+    '1 分钟工位拉伸': '1-Minute Desk Stretch',
+    '4 步': '4 steps',
+    '起身站立': 'Stand up',
+    '双脚与肩同宽，重心均匀，肩颈放松。': 'Feet shoulder-width apart, weight even, shoulders and neck relaxed.',
+    '本动作完成后自动进入下一步；全部结束会记录 1 次起身。': 'Each move advances automatically; finishing the routine logs one stand-up.',
+    '上一步': 'Back',
+    '下一步': 'Next',
+    '结束拉伸': 'End stretch',
+    '演示 1 / 5': 'Demo 1 / 5',
+    '番茄计时': 'Pomodoro Timer',
+    '说明文本': 'Description',
+    '结束': 'End',
+    '关于与限制说明': 'About & Limitations',
+    '这是什么': 'What it is',
+    '技术实现': 'How it works',
+    '音频': 'Audio',
+    '可视化': 'Visualization',
+    '图表': 'Charts',
+    '存储': 'Storage',
+    '迷你窗': 'Mini window',
+    '桌面通知': 'Desktop notifications',
+    '上下文': 'Context',
+    '检测中…': 'Checking…',
+    '如实说明的限制': 'Honest limitations',
+    '数据与隐私': 'Data & privacy',
+    '清空本应用全部数据': 'Erase all app data',
+    '预期行为备忘': 'Expected behavior',
+    'Web Audio 实时合成（7 轨噪声）': 'Web Audio real-time synthesis (7 noise tracks)',
+    'AnalyserNode + canvas 手绘': 'AnalyserNode + hand-drawn canvas',
+    '原生 canvas，高 DPI 适配': 'Native canvas, high-DPI aware',
+    'localStorage 本地': 'localStorage (on-device)'
+  },
+
+  /* 属性字典：title / aria-label / placeholder */
+  attrEn: {
+    '今日完成的番茄数': 'Pomodoros completed today',
+    '今日累计专注分钟': 'Focus minutes today',
+    '今日累计坐姿时长': 'Sitting time today',
+    '今日起身次数': 'Stand-ups today',
+    '约 2 分钟的引导式演示': 'About a 2-minute guided demo',
+    '画中画 / 浮动迷你窗': 'Picture-in-Picture / floating mini window',
+    '跳过当前阶段': 'Skip current phase',
+    '重置当前阶段': 'Reset current phase',
+    '阶段切换': 'Phase switch',
+    '阶段流程示意': 'Phase flow preview',
+    '专注时长（分钟）': 'Focus duration (minutes)',
+    '短休时长（分钟）': 'Short break duration (minutes)',
+    '长休时长（分钟）': 'Long break duration (minutes)',
+    '每几轮进入长休': 'Rounds between long breaks',
+    '实时频谱与波形可视化': 'Live spectrum and waveform visualization',
+    '主音量': 'Master volume',
+    '久坐提醒间隔（分钟）': 'Sedentary reminder interval (minutes)',
+    '添加一个任务，回车确认（例如：整理周报大纲）': 'Add a task and press Enter (e.g. Outline the weekly report)',
+    '新任务内容': 'New task',
+    '近 7 天专注分钟数与番茄完成数柱状图': 'Bar chart of focus minutes and completed Pomodoros over the last 7 days',
+    '视觉调光强度': 'Visual dimming strength',
+    '迷你计时浮层': 'Mini timer overlay',
+    '关闭': 'Close',
+    '关闭迷你窗': 'Close mini window',
+    '关闭拉伸指引': 'Close stretch guide',
+    '关闭说明': 'Close about panel',
+    '语言切换': 'Language selector'
+  },
+
+  /* 复杂段落：整段 HTML 替换（中文原文由运行时快照保留） */
+  htmlEn: {
+    aboutIntro: 'A <b>single-file, fully offline</b> workstation focus prototype: Pomodoro timer + real-time synthesized white-noise mixer + progressive sedentary reminders + task linkage + 7-day data visualization. Double-click this file to run — no network, no uploads, no external dependencies.',
+    aboutLimits: '<li><b>PWA installation and system notifications need http(s) or localhost.</b> When you open the file directly (file protocol), browsers typically offer no “Install app” and may silently deny desktop notifications — DeskRhythm then falls back to <b>in-page toasts + soft chimes</b>, with no loss of functionality.</li>'
+      + '<li><b>A system tray, always-on-top windows and global hotkeys are not possible in a pure browser page.</b> The page cannot stay in the tray, pin its window above others, or receive keys while unfocused.</li>'
+      + '<li><b>Keyboard shortcuts work only while the app window is focused</b> — a browser sandbox limit; the page calls <code>preventDefault</code> on Space so it never scrolls. Some browser engines reserve <code>Ctrl+1</code> / <code>Ctrl+2</code> for tab switching, which takes precedence.</li>'
+      + '<li><b>Volume and brightness are bounded by the browser sandbox.</b> Master volume applies only to this app’s mix, never system volume; Eye-care Dimming is a full-screen translucent black overlay — <b>visual dimming</b>, not a change to screen or system brightness.</li>'
+      + '<li><b>The mini window</b> prefers Document Picture-in-Picture and falls back to a draggable in-page card when unsupported. The PiP window is same-origin and closes with the main page.</li>'
+      + '<li><b>Background timer accuracy:</b> browsers throttle timers in background tabs. The app derives remaining time from a deadline timestamp and re-syncs as soon as you return; audio is unaffected, though phase-change cues can lag from a fraction of a second to a few seconds at very low tick rates.</li>'
+      + '<li><b>Data stays on this device:</b> clearing site data, switching browsers or using private mode loses all records; nothing is ever synced to a cloud.</li>',
+    aboutData: 'All records are stored in this browser’s localStorage under the key <code>workstationFocus.v2</code>. You can erase this app’s data here:',
+    aboutPolicy: 'Browsers require a user gesture before audio can play, so sound starts only after you first click a track or the demo button. That is the autoplay policy, not a bug.',
+    audioNote: 'Every source is noise + filters + LFOs synthesized in real time — <b>no audio files</b>. Playback continues when you switch tabs (only the visualizer pauses).',
+    sedNote: 'A soft warning fades in at the bottom right <b id="sedWarnShow">2</b> minutes before the limit (no pop-up); the desktop notification and in-page alert only fire when time is up. Today’s sitting time and stand-up count are saved automatically.',
+    todoNote: 'Click a task name to set it as the <b>current task</b> (orange highlight); each completed Pomodoro adds <b>+1 🍅</b> to it. <b>↑↓</b> to reorder, <b>×</b> to delete.',
+    sceneNote: 'One click applies a ready-made “tracks + per-track volume” combo; the current mix is remembered and <b>restored automatically when you enter Focus mode</b>.',
+    breathNote: 'Inhale 4s → hold 4s → exhale 6s, about 4 rounds per minute. A better alternative to scrolling your phone on a break.',
+    dimNote: '<span class="ic" aria-hidden="true">ℹ️</span><span>Browsers cannot change system brightness, so this is <b>visual dimming</b>: a translucent black overlay (0–60%) across the page, affecting this page only.</span>',
+    keysNote: 'Shortcuts <b>work only while the app window is focused</b> — a browser sandbox limit. The page calls <b>preventDefault</b> on Space so it never scrolls. Some browsers reserve <span class="kbd">Ctrl</span>+<span class="kbd">1/2</span> for tab switching, which takes precedence.'
+  }
+};
+
+/* 动态文案：中文分支保持原字符串，英文分支人工撰写 */
+function L(zh, en, vars) {
+  var s = I18N.lang === 'en' ? en : zh;
+  if (vars) {
+    s = s.replace(/\{(\w+)\}/g, function (m, k) {
+      return vars[k] === undefined || vars[k] === null ? m : String(vars[k]);
+    });
+  }
+  return s;
+}
+
+function trackName(t) { return I18N.lang === 'en' ? (t.enName || t.name) : t.name; }
+function trackDesc(t) { return I18N.lang === 'en' ? (t.enDesc || t.desc) : t.desc; }
+function sceneName(s) { return I18N.lang === 'en' ? (s.enName || s.name) : s.name; }
+function sceneDesc(s) { return I18N.lang === 'en' ? (s.enDesc || s.desc) : s.desc; }
+
+/* ==========================================================================
+   2. 通用工具
+   ========================================================================== */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtClock(ms) {
+  var t = Math.ceil(Math.max(0, ms) / 1000);
+  return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60);
+}
+function fmtMin(sec) {
+  var m = Math.floor(sec / 60);
+  if (m < 60) return m + 'm';
+  return Math.floor(m / 60) + 'h' + pad2(m % 60);
+}
+function dateKey(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function todayKey() { return dateKey(new Date()); }
+function dayKeyOffset(offset) {
+  var d = new Date();
+  d.setDate(d.getDate() + offset);
+  return dateKey(d);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function isTypingTarget(el) {
+  if (!el) return false;
+  var tag = (el.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+}
+
+/* ==========================================================================
+   3. 存储层（localStorage 持久化：设置 / 混音 / 待办 / 每日历史 / 示例数据）
+   ========================================================================== */
+function defaultData() {
+  return {
+    v: 2,
+    settings: { focus: CFG.POMO.focus, short: CFG.POMO.short, long: CFG.POMO.long, longEvery: CFG.POMO.longEvery },
+    autoStart: true,
+    notifyAsked: false,
+    mix: { enabled: {}, vols: {} },
+    masterVol: 0.8,
+    tasks: [],
+    selectedTaskId: null,
+    history: {},
+    demoHistory: {},
+    lastScene: null,
+    dim: 0,
+    sedLimit: CFG.SED.limit,
+    miniPos: null
+  };
+}
+
+var Store = {
+  data: defaultData(),
+  _t: 0,
+
+  load: function () {
+    try {
+      var raw = localStorage.getItem(CFG.STORE_KEY);
+      var base = defaultData();
+      if (!raw) { this.data = base; return this.data; }
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') { this.data = base; return this.data; }
+      var keys = Object.keys(base);
+      for (var i = 0; i < keys.length; i++) {
+        if (p[keys[i]] !== undefined && p[keys[i]] !== null) base[keys[i]] = p[keys[i]];
+      }
+      base.settings = Object.assign(defaultData().settings, p.settings || {});
+      base.mix = { enabled: Object.assign({}, (p.mix && p.mix.enabled) || {}), vols: Object.assign({}, (p.mix && p.mix.vols) || {}) };
+      base.history = (p.history && typeof p.history === 'object') ? p.history : {};
+      base.demoHistory = (p.demoHistory && typeof p.demoHistory === 'object') ? p.demoHistory : {};
+      base.tasks = Array.isArray(p.tasks) ? p.tasks.filter(function (t) { return t && typeof t.text === 'string'; }) : [];
+      this.data = base;
+    } catch (e) {
+      this.data = defaultData();
+    }
+    return this.data;
+  },
+
+  save: function () {
+    var self = this;
+    clearTimeout(this._t);
+    this._t = setTimeout(function () { self.flush(); }, 260);
+  },
+
+  flush: function () {
+    clearTimeout(this._t);
+    try {
+      localStorage.setItem(CFG.STORE_KEY, JSON.stringify(this.data));
+    } catch (e) { /* 隐私模式或配额不足时静默降级 */ }
+  },
+
+  /* 取某天记录（默认今天）。今日累计数据即 history 中今天这一条 */
+  day: function (key) {
+    var k = key || todayKey();
+    var h = this.data.history;
+    var d = h[k];
+    if (!d || typeof d !== 'object') d = h[k] = {};
+    if (typeof d.focusMin !== 'number') d.focusMin = 0;
+    if (typeof d.pomo !== 'number') d.pomo = 0;
+    if (typeof d.sedSec !== 'number') d.sedSec = 0;
+    if (typeof d.stands !== 'number') d.stands = 0;
+    return d;
+  },
+
+  task: function (id) {
+    var list = this.data.tasks;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  },
+
+  selectedTask: function () { return this.data.selectedTaskId ? this.task(this.data.selectedTaskId) : null; }
+};
+
+/* ==========================================================================
+   4. 系统通知（不可用时静默降级为页内提示）
+   ========================================================================== */
+var Notify = {
+  supported: function () { return typeof window.Notification !== 'undefined'; },
+
+  permission: function () {
+    if (!this.supported()) return 'unsupported';
+    try { return window.Notification.permission; } catch (e) { return 'unsupported'; }
+  },
+
+  request: function () {
+    var self = this;
+    if (!this.supported()) return Promise.resolve('unsupported');
+    try {
+      if (window.Notification.permission === 'granted') return Promise.resolve('granted');
+      var p = window.Notification.requestPermission(function (r) { return r; });
+      if (p && typeof p.then === 'function') {
+        return p.then(function (r) { Store.data.notifyAsked = true; Store.save(); return r; },
+          function () { return 'denied'; });
+      }
+      return Promise.resolve(window.Notification.permission);
+    } catch (e) {
+      return Promise.resolve('unsupported');
+    }
+  },
+
+  fire: function (title, body) {
+    try {
+      if (this.permission() !== 'granted') return false;
+      var n = new window.Notification(title, {
+        body: body,
+        tag: 'workstation-focus',
+        silent: true,
+        requireInteraction: false
+      });
+      setTimeout(function () { try { n.close(); } catch (e) {} }, 9000);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+};
+
+/* ==========================================================================
+   5. 音频引擎（Web Audio 实时合成，7 条噪声音轨 + 分析器）
+   ========================================================================== */
+var Audio = {
+  ctx: null,
+  masterIn: null,
+  master: null,
+  analyser: null,
+  comp: null,
+  freqData: null,
+  timeData: null,
+  buffers: {},
+  nodes: {},
+  enabled: {},
+  vols: {},
+  masterVol: 0.8,
+  failed: false,
+
+  /* 输出节点（提示音也走主音量） */
+  out: function () { return this.master || (this.ctx && this.ctx.destination) || null; },
+
+  ensure: function () {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
+      return this.ctx;
+    }
+    if (this.failed) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { this.failed = true; return null; }
+    var ctx;
+    try { ctx = new AC(); } catch (e) { this.failed = true; return null; }
+    this.ctx = ctx;
+
+    this.masterIn = ctx.createGain();
+    this.masterIn.gain.value = 1;
+
+    this.master = ctx.createGain();
+    this.master.gain.value = this.masterVol;
+
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 2048;
+    this.analyser.smoothingTimeConstant = 0.82;
+    this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+    this.timeData = new Uint8Array(this.analyser.fftSize);
+
+    if (typeof ctx.createDynamicsCompressor === 'function') {
+      this.comp = ctx.createDynamicsCompressor();
+      this.comp.threshold.value = -16;
+      this.comp.knee.value = 22;
+      this.comp.ratio.value = 4;
+      this.comp.attack.value = 0.006;
+      this.comp.release.value = 0.28;
+      this.masterIn.connect(this.comp);
+      this.comp.connect(this.master);
+    } else {
+      this.masterIn.connect(this.master);
+    }
+    this.master.connect(this.analyser);
+    this.analyser.connect(ctx.destination);
+    return ctx;
+  },
+
+  /* ---- 噪声缓冲：白 / 粉 / 褐，一次性生成并缓存 ---- */
+  noise: function (kind) {
+    var ctx = this.ctx;
+    if (this.buffers[kind]) return this.buffers[kind];
+    var sr = ctx.sampleRate;
+    var len = Math.floor(sr * 5);
+    var buf = ctx.createBuffer(2, len, sr);
+    for (var ch = 0; ch < 2; ch++) {
+      var data = buf.getChannelData(ch);
+      var i, w;
+      if (kind === 'white') {
+        for (i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      } else if (kind === 'pink') {
+        /* Paul Kellet 粉噪声近似（-3dB/oct 斜率） */
+        var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (i = 0; i < len; i++) {
+          w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856;
+          b4 = 0.55000 * b4 + w * 0.5329522;
+          b5 = -0.7616 * b5 - w * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+          b6 = w * 0.115926;
+        }
+      } else {
+        /* 褐噪声：白噪声一阶积分（-6dB/oct） */
+        var last = 0;
+        for (i = 0; i < len; i++) {
+          w = Math.random() * 2 - 1;
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = last * 3.5;
+        }
+      }
+      /* 首尾极短淡入淡出，消除循环接缝爆音 */
+      var fade = Math.min(400, Math.floor(len / 16));
+      for (i = 0; i < fade; i++) {
+        var k = i / fade;
+        data[i] *= k;
+        data[len - 1 - i] *= k;
+      }
+    }
+    this.buffers[kind] = buf;
+    return buf;
+  },
+
+  /* ---- 图元工厂 ---- */
+  source: function (kind, rate) {
+    var s = this.ctx.createBufferSource();
+    s.buffer = this.noise(kind);
+    s.loop = true;
+    if (rate && rate !== 1) s.playbackRate.value = rate;
+    return s;
+  },
+  vca: function (v) { var g = this.ctx.createGain(); g.gain.value = v; return g; },
+  filt: function (type, freq, q) {
+    var f = this.ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    if (typeof q === 'number') f.Q.value = q;
+    return f;
+  },
+  lfo: function (freq, depth, param, phaseSec) {
+    var ctx = this.ctx;
+    var osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    var dep = ctx.createGain();
+    dep.gain.value = depth;
+    osc.connect(dep);
+    dep.connect(param);
+    osc.start(ctx.currentTime + (phaseSec || 0));
+    return osc;
+  },
+
+  /* ---- 单条音轨的合成图 ---- */
+  build: function (id) {
+    var self = this;
+    var out = this.ctx.createGain();
+    out.gain.value = 0;
+    out.connect(this.masterIn);
+    var sources = [];
+    var lfos = [];
+
+    if (id === 'white') {
+      var s = this.source('white');
+      var hp = this.filt('highpass', 55, 0.7);
+      var lp = this.filt('lowpass', 11000, 0.6);
+      var g = this.vca(0.5);
+      s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(out);
+      sources.push(s);
+    } else if (id === 'pink') {
+      var s1 = this.source('pink', 0.92);
+      var lp1 = this.filt('lowpass', 7000, 0.5);
+      var g1 = this.vca(0.6);
+      s1.connect(lp1); lp1.connect(g1); g1.connect(out);
+      sources.push(s1);
+    } else if (id === 'brown') {
+      var s2 = this.source('brown', 0.85);
+      var lp2 = this.filt('lowpass', 1500, 0.6);
+      var g2 = this.vca(0.7);
+      s2.connect(lp2); lp2.connect(g2); g2.connect(out);
+      sources.push(s2);
+    } else if (id === 'rain') {
+      /* 雨幕：高通白噪声；雨点：带通高频；低频雨雾：褐噪声低通；整体缓慢起伏 */
+      var sA = this.source('white', 1);
+      var hpA = this.filt('highpass', 1500, 0.6);
+      var gA = this.vca(0.3);
+      sA.connect(hpA); hpA.connect(gA); gA.connect(out);
+
+      var sB = this.source('white', 1.8);
+      var bpB = this.filt('bandpass', 4600, 0.7);
+      var gB = this.vca(0.16);
+      sB.connect(bpB); bpB.connect(gB); gB.connect(out);
+
+      var sC = this.source('brown', 0.55);
+      var lpC = this.filt('lowpass', 700, 0.7);
+      var gC = this.vca(0.28);
+      sC.connect(lpC); lpC.connect(gC); gC.connect(out);
+
+      lfos.push(this.lfo(0.055, 0.1, gA.gain, 0));
+      lfos.push(this.lfo(0.11, 0.05, gC.gain, 2));
+      sources.push(sA, sB, sC);
+    } else if (id === 'cafe') {
+      /* 人声底噪：低频嗡鸣 + 带通扫频的“说话”频段 + 稀疏杯盘声 */
+      var sD = this.source('brown', 0.8);
+      var lpD = this.filt('lowpass', 520, 0.7);
+      var gD = this.vca(0.38);
+      sD.connect(lpD); lpD.connect(gD); gD.connect(out);
+
+      var sE = this.source('pink', 1);
+      var bpE = this.filt('bandpass', 650, 1.4);
+      var gE = this.vca(0.3);
+      sE.connect(bpE); bpE.connect(gE); gE.connect(out);
+      lfos.push(this.lfo(0.09, 320, bpE.frequency, 0));
+      lfos.push(this.lfo(0.27, 0.09, gE.gain, 1.3));
+
+      var sF = this.source('white', 1.25);
+      var bpF = this.filt('bandpass', 3200, 3.2);
+      var gF = this.vca(0.035);
+      sF.connect(bpF); bpF.connect(gF); gF.connect(out);
+      lfos.push(this.lfo(0.6, 0.03, gF.gain, 0));
+      sources.push(sD, sE, sF);
+    } else if (id === 'fan') {
+      /* 风扇：褐噪声低通 + 共鸣峰 + 电机低频抖动 */
+      var sG = this.source('brown', 0.7);
+      var lpG = this.filt('lowpass', 420, 0.9);
+      var gG = this.vca(0.55);
+      sG.connect(lpG); lpG.connect(gG); gG.connect(out);
+
+      var sH = this.source('pink', 0.6);
+      var bpH = this.filt('bandpass', 190, 2.2);
+      var gH = this.vca(0.11);
+      sH.connect(bpH); bpH.connect(gH); gH.connect(out);
+
+      lfos.push(this.lfo(1.65, 0.04, gG.gain, 0));
+      sources.push(sG, sH);
+    } else if (id === 'waves') {
+      /* 海浪：褐噪声 LFO 扫低通 + 增益起伏；上涌时浪花（高通）反向起伏 */
+      var sI = this.source('brown', 0.9);
+      var lpI = this.filt('lowpass', 780, 0.9);
+      var gI = this.vca(0.34);
+      sI.connect(lpI); lpI.connect(gI); gI.connect(out);
+
+      var sJ = this.source('white', 1);
+      var hpJ = this.filt('highpass', 2600, 0.7);
+      var gJ = this.vca(0.07);
+      sJ.connect(hpJ); hpJ.connect(gJ); gJ.connect(out);
+
+      var period = 1 / 0.085;
+      lfos.push(this.lfo(0.085, 460, lpI.frequency, 0));
+      lfos.push(this.lfo(0.085, 0.24, gI.gain, 0));
+      lfos.push(this.lfo(0.085, 0.05, gJ.gain, period / 2));
+      sources.push(sI, sJ);
+    }
+
+    for (var i = 0; i < sources.length; i++) { try { sources[i].start(0); } catch (e) {} }
+    return { out: out, sources: sources, lfos: lfos };
+  },
+
+  setMaster: function (v) {
+    this.masterVol = clamp(v / 100, 0, 1);
+    var ctx = this.ensure();
+    if (ctx && this.master) {
+      this.master.gain.setTargetAtTime(this.masterVol, ctx.currentTime, 0.05);
+    }
+    Store.data.masterVol = this.masterVol;
+    Store.save();
+  },
+
+  setTrack: function (id, on, vol) {
+    if (typeof vol === 'number') this.vols[id] = clamp(Math.round(vol), 0, 100);
+    if (typeof on === 'boolean') this.enabled[id] = on;
+    if (this.vols[id] === undefined) this.vols[id] = 50;
+
+    var ctx = this.ensure();
+    var node = this.nodes[id];
+    if (ctx) {
+      if (this.enabled[id]) {
+        if (!node) node = this.nodes[id] = this.build(id);
+        var target = this.vols[id] / 100;
+        node.out.gain.setTargetAtTime(target, ctx.currentTime, 0.09);
+      } else if (node) {
+        node.out.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+    }
+    Store.data.mix.enabled = Object.assign({}, this.enabled);
+    Store.data.mix.vols = Object.assign({}, this.vols);
+    Store.save();
+  },
+
+  applyMix: function (mix) {
+    var ids = Object.keys(CFG.TRACKS.reduce(function (a, t) { a[t.id] = 1; return a; }, {}));
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      var vol = (mix && mix[id] !== undefined) ? mix[id] : 0;
+      this.vols[id] = vol;
+      this.enabled[id] = vol > 0;
+      var ctx = this.ensure();
+      if (ctx && this.enabled[id]) {
+        if (!this.nodes[id]) this.nodes[id] = this.build(id);
+        this.nodes[id].out.gain.setTargetAtTime(vol / 100, ctx.currentTime, 0.09);
+      } else if (ctx && this.nodes[id]) {
+        this.nodes[id].out.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+    }
+    Store.data.mix.enabled = Object.assign({}, this.enabled);
+    Store.data.mix.vols = Object.assign({}, this.vols);
+    Store.save();
+  },
+
+  /* 恢复上次混音（进入专注模式时调用） */
+  restoreLast: function () {
+    var saved = Store.data.mix;
+    var hasAny = false;
+    var ids = Object.keys(saved.enabled || {});
+    for (var i = 0; i < ids.length; i++) { if (saved.enabled[ids[i]]) { hasAny = true; break; } }
+    if (!hasAny) return false;
+    for (var j = 0; j < CFG.TRACKS.length; j++) {
+      var id = CFG.TRACKS[j].id;
+      this.enabled[id] = !!saved.enabled[id];
+      this.vols[id] = (saved.vols && typeof saved.vols[id] === 'number') ? saved.vols[id] : 50;
+      var ctx = this.ensure();
+      if (ctx && this.enabled[id]) {
+        if (!this.nodes[id]) this.nodes[id] = this.build(id);
+        this.nodes[id].out.gain.setTargetAtTime(this.vols[id] / 100, ctx.currentTime, 0.1);
+      } else if (ctx && this.nodes[id]) {
+        this.nodes[id].out.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+    }
+    return true;
+  },
+
+  activeNames: function () {
+    var names = [];
+    for (var i = 0; i < CFG.TRACKS.length; i++) {
+      var t = CFG.TRACKS[i];
+      if (this.enabled[t.id] && (this.vols[t.id] || 0) > 0) names.push(trackName(t));
+    }
+    return names;
+  },
+
+  stopAll: function () {
+    for (var i = 0; i < CFG.TRACKS.length; i++) { this.setTrack(CFG.TRACKS[i].id, false, this.vols[CFG.TRACKS[i].id]); }
+    Store.data.lastScene = null;
+  }
+};
+
+/* ---- 轻提示音：阶段切换 / 软预警（同样实时合成） ---- */
+var SFX = {
+  play: function (kind) {
+    var ctx = Audio.ensure();
+    if (!ctx || ctx.state !== 'running') return;  /* 未获用户手势授权时静默降级 */
+    var seq = kind === 'warn' ? [659.25, 880] : (kind === 'start' ? [523.25, 783.99] : [783.99, 987.77, 1318.5]);
+    var out = Audio.out();
+    if (!out) return;
+    var base = ctx.currentTime + 0.02;
+    for (var i = 0; i < seq.length; i++) {
+      var t = base + i * 0.12;
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = seq[i];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(kind === 'warn' ? 0.075 : 0.11, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+      osc.connect(g);
+      g.connect(out);
+      try { osc.start(t); osc.stop(t + 0.56); } catch (e) {}
+    }
+  }
+};
+
+/* ==========================================================================
+   6. 番茄计时引擎（时间戳驱动，抗后台节流）
+   ========================================================================== */
+var Timer = {
+  phase: 'focus',
+  running: false,
+  remain: CFG.POMO.focus * 60000,
+  total: CFG.POMO.focus * 60000,
+  deadline: 0,
+  titleCache: '',
+
+  PHASE_NAME: { focus: '专注', short: '短休息', long: '长休息' },
+  PHASE_NAME_EN: { focus: 'Focus', short: 'Short break', long: 'Long break' },
+  PHASE_RUN: { focus: '专注中', short: '短休息中', long: '长休息中' },
+  PHASE_RUN_EN: { focus: 'Focusing', short: 'Short break', long: 'Long break' },
+
+  phaseName: function (p) { return (I18N.lang === 'en' ? this.PHASE_NAME_EN : this.PHASE_NAME)[p] || p; },
+  phaseRun: function (p) { return (I18N.lang === 'en' ? this.PHASE_RUN_EN : this.PHASE_RUN)[p] || p; },
+
+  durationMs: function (phase) {
+    var s = Store.data.settings;
+    var m = phase === 'focus' ? s.focus : (phase === 'short' ? s.short : s.long);
+    m = Math.round(m);
+    if (!isFinite(m) || m < 1) m = 1;
+    return m * 60000;
+  },
+
+  init: function () {
+    this.phase = 'focus';
+    this.running = false;
+    this.total = this.durationMs('focus');
+    this.remain = this.total;
+    this.deadline = 0;
+  },
+
+  setPhase: function (phase, autoRun) {
+    this.running = false;
+    this.phase = phase;
+    this.total = this.durationMs(phase);
+    this.remain = this.total;
+    this.deadline = 0;
+    if (phase === 'focus') Audio.restoreLast();
+    View.renderTimer();
+    View.renderAudio();
+    if (autoRun) this.start();
+  },
+
+  start: function () {
+    if (this.running) return;
+    if (this.remain <= 0) this.remain = this.total;
+    this.deadline = Date.now() + this.remain;
+    this.running = true;
+    if (this.phase === 'focus') Audio.restoreLast();
+    SFX.play('start');
+    View.renderTimer();
+    View.renderAudio();
+  },
+
+  pause: function () {
+    if (!this.running) return;
+    this.remain = Math.max(0, this.deadline - Date.now());
+    this.running = false;
+    this.deadline = 0;
+    View.renderTimer();
+  },
+
+  toggle: function () {
+    if (this.running) this.pause();
+    else this.start();
+  },
+
+  reset: function () {
+    this.running = false;
+    this.deadline = 0;
+    this.total = this.durationMs(this.phase);
+    this.remain = this.total;
+    View.renderTimer();
+  },
+
+  skip: function () {
+    this.advance(false);
+  },
+
+  tick: function (now) {
+    if (!this.running) return;
+    var left = this.deadline - now;
+    if (left <= 0) {
+      this.remain = 0;
+      this.finish();
+      return;
+    }
+    this.remain = left;
+  },
+
+  finish: function () {
+    this.running = false;
+    this.deadline = 0;
+    var donePhase = this.phase;
+    var day = Store.day();
+    var next;
+
+    if (donePhase === 'focus') {
+      day.pomo += 1;
+      day.focusMin += Math.round(Store.data.settings.focus);
+      var task = Store.selectedTask();
+      var linked = '';
+      if (task && !task.done) {
+        task.tomatoes = (task.tomatoes || 0) + 1;
+        linked = L('「' + task.text + '」+1 🍅', '“' + task.text + '” +1 🍅');
+      }
+      Store.save();
+      View.renderStats();
+      View.renderTodo();
+      var every = Math.max(2, Math.round(Store.data.settings.longEvery || 4));
+      next = (day.pomo % every === 0) ? 'long' : 'short';
+      Notify.fire(
+        L('专注完成 · 第 ' + day.pomo + ' 个番茄', 'Focus complete · Pomodoro #' + day.pomo),
+        L('休息一下，' + (next === 'long' ? '来一段长休息。' : '起身喝口水。') + (linked ? ' 已记录 ' + linked : ''),
+          'Take a break — ' + (next === 'long' ? 'time for a long break.' : 'stand up and grab some water.') + (linked ? ' Logged ' + linked : ''))
+      );
+      SFX.play('done');
+      View.toast('ok', '🍅',
+        L('本轮专注完成' + (linked ? '，已记录 ' + linked : ''), 'Focus session complete' + (linked ? ' — logged ' + linked : '')),
+        L('今天第 ' + day.pomo + ' 个番茄 · 共 ' + day.focusMin + ' 分钟', 'Pomodoro #' + day.pomo + ' today · ' + day.focusMin + ' min total'));
+    } else {
+      next = 'focus';
+      Notify.fire(L('休息结束', 'Break over'), L('回到专注状态，开始下一个番茄。', 'Back to focus — start the next Pomodoro.'));
+      SFX.play('done');
+      View.suggestBreath();
+    }
+
+    this.setPhase(next, Store.data.autoStart);
+    if (!this.running) {
+      View.toast('', 'ℹ️',
+        L('下一阶段已就绪：' + this.phaseName(next), 'Next up: ' + this.phaseName(next)),
+        L('按 空格 或点「开始」继续（「自动进入下一阶段」已关闭）', 'Press Space or click “Start” to continue (“Auto-start next phase” is off)'));
+    }
+    View.renderAll();
+  },
+
+  /* 跳过当前阶段：不记录番茄，只切阶段 */
+  advance: function () {
+    this.running = false;
+    this.deadline = 0;
+    var prev = this.phase;
+    var next = prev === 'focus' ? 'short' : 'focus';
+    this.setPhase(next, false);
+    View.toast('', '⏭️',
+      L('已跳过「' + this.phaseName(prev) + '」阶段', 'Skipped the “' + this.phaseName(prev) + '” phase'),
+      L('当前：' + this.phaseName(next) + ' · ' + fmtClock(this.remain), 'Now: ' + this.phaseName(next) + ' · ' + fmtClock(this.remain)));
+  }
+};
+
+/* ==========================================================================
+   7. 久坐调度（软预警 → 到点提醒 → 延后 / 起身）
+   ========================================================================== */
+var Sed = {
+  acc: 0,
+  extra: 0,
+  warned: false,
+  alerted: false,
+  running: true,
+  last: Date.now(),
+  pendingMs: 0,
+
+  limitMs: function () {
+    var m = Math.round(Store.data.sedLimit) || CFG.SED.limit;
+    return m * 60000 + this.extra;
+  },
+  warnAt: function () {
+    var w = CFG.SED.warn * 60000;
+    return Math.max(0, this.limitMs() - w);
+  },
+
+  /* 只在“坐姿计时运行中”累计；切后台按真实时间差累计 */
+  tick: function (now) {
+    var dt = now - this.last;
+    this.last = now;
+    if (!this.running) return;
+    if (dt < 0) dt = 0;
+    /* 超过 2 分钟说明设备休眠 / 页面被长时间挂起，不计入，避免误报 */
+    if (dt > 120000) dt = 0;
+    this.acc += dt;
+
+    /* 今日累计坐姿时长（按整秒落账，避免高频写库） */
+    this.pendingMs += dt;
+    var secs = Math.floor(this.pendingMs / 1000);
+    if (secs > 0) {
+      this.pendingMs -= secs * 1000;
+      Store.day().sedSec += secs;
+    }
+
+    if (!this.warned && this.acc >= this.warnAt() && this.acc < this.limitMs()) {
+      this.warned = true;
+      View.softHint();
+    }
+    if (!this.alerted && this.acc >= this.limitMs()) {
+      this.alerted = true;
+      this.onDue();
+    }
+  },
+
+  onDue: function () {
+    var mins = Math.round(Store.data.sedLimit);
+    Notify.fire(
+      L('该起身了 · 已连续坐 ' + mins + ' 分钟', 'Time to move · ' + mins + ' min seated'),
+      L('做 1 分钟工位拉伸：肩颈绕环、体侧伸展、远眺放松。', 'Take a 1-minute desk stretch: shoulder rolls, side bends and a long look into the distance.')
+    );
+    SFX.play('warn');
+    View.showSedAlert();
+    View.toast('warn', '🧍',
+      L('坐满 ' + mins + ' 分钟了，起来活动一下', 'You’ve been sitting for ' + mins + ' min — get up and move'),
+      L('可「延后 5/10 分钟」或「立即起身」做 1 分钟拉伸', 'Snooze 5 / 10 min, or stand up now for a 1-minute stretch'));
+  },
+
+  snooze: function (mins) {
+    this.extra += mins * 60000;
+    this.warned = false;
+    this.alerted = false;
+    View.hideSedAlert();
+    View.toast('', '⏳',
+      L('已延后 ' + mins + ' 分钟', 'Snoozed ' + mins + ' min'),
+      L('下次提醒：' + fmtClock(this.limitMs() - this.acc) + ' 后', 'Next reminder in ' + fmtClock(this.limitMs() - this.acc)));
+    View.renderSed();
+  },
+
+  reset: function () {
+    this.acc = 0;
+    this.extra = 0;
+    this.warned = false;
+    this.alerted = false;
+    this.last = Date.now();
+    View.hideSedAlert();
+    View.hideSoftHint();
+    View.renderSed();
+  },
+
+  standUp: function () {
+    /* 坐姿秒数已在 tick 中逐秒计入，这里只记次数 */
+    var day = Store.day();
+    day.stands += 1;
+    this.reset();
+    Store.flush();
+    View.renderStats();
+  },
+
+  toggle: function () {
+    this.running = !this.running;
+    this.last = Date.now();
+    View.renderSed();
+    View.toast('', this.running ? '▶️' : '⏸️',
+      this.running ? L('坐姿计时已恢复', 'Sitting timer resumed') : L('坐姿计时已暂停', 'Sitting timer paused'),
+      this.running ? L('继续统计久坐时长', 'Sitting time is being tracked again') : L('起身或离开工位时可暂停', 'Pause it when you stand up or leave your desk'));
+  }
+};
+
+/* ==========================================================================
+   8. 待办清单（与番茄联动）
+   ========================================================================== */
+var Todo = {
+  add: function (text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!t) return false;
+    Store.data.tasks.push({ id: uid(), text: t, done: false, tomatoes: 0, createdAt: Date.now() });
+    if (!Store.data.selectedTaskId) Store.data.selectedTaskId = Store.data.tasks[Store.data.tasks.length - 1].id;
+    Store.save();
+    View.renderTodo();
+    return true;
+  },
+  toggleDone: function (id) {
+    var t = Store.task(id);
+    if (!t) return;
+    t.done = !t.done;
+    Store.save();
+    View.renderTodo();
+    if (t.done) View.toast('ok', '✅',
+      L('已完成：' + t.text, 'Done: ' + t.text),
+      t.tomatoes ? L('累计投入 ' + t.tomatoes + ' 个番茄', t.tomatoes + ' Pomodoro' + (t.tomatoes > 1 ? 's' : '') + ' invested so far') : L('辛苦了', 'Nice work'));
+  },
+  remove: function (id) {
+    var t = Store.task(id);
+    if (!t) return;
+    Store.data.tasks = Store.data.tasks.filter(function (x) { return x.id !== id; });
+    if (Store.data.selectedTaskId === id) {
+      var next = Store.data.tasks.filter(function (x) { return !x.done; })[0] || Store.data.tasks[0];
+      Store.data.selectedTaskId = next ? next.id : null;
+    }
+    Store.save();
+    View.renderTodo();
+  },
+  select: function (id) {
+    var t = Store.task(id);
+    if (!t) return;
+    Store.data.selectedTaskId = id;
+    Store.save();
+    View.renderTodo();
+    View.toast('', '🎯',
+      L('当前任务：' + t.text, 'Current task: ' + t.text),
+      L('之后每个完成的番茄都会记到它头上', 'Every Pomodoro you finish will now count toward it'));
+  },
+  move: function (id, dir) {
+    var arr = Store.data.tasks;
+    var i = arr.findIndex(function (x) { return x.id === id; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= arr.length) return;
+    var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    Store.save();
+    View.renderTodo();
+  }
+};
+
+/* ==========================================================================
+   9. 数据图表（原生 canvas 手绘，高 DPI）
+   ========================================================================== */
+var Chart = {
+  HATCH_CACHE: null,
+
+  series: function () {
+    var out = [];
+    for (var i = 6; i >= 0; i--) {
+      var key = dayKeyOffset(-i);
+      var real = Store.data.history[key] || null;
+      var demo = Store.data.demoHistory[key] || null;
+      var focusMin = (real && real.focusMin) ? real.focusMin : 0;
+      var pomo = (real && real.pomo) ? real.pomo : 0;
+      var isDemo = false;
+      if (focusMin === 0 && pomo === 0 && demo) {
+        focusMin = demo.focusMin || 0;
+        pomo = demo.pomo || 0;
+        isDemo = true;
+      }
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      out.push({
+        key: key,
+        label: I18N.lang === 'en'
+          ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : (d.getMonth() + 1) + '/' + d.getDate(),
+        isToday: i === 0,
+        focusMin: focusMin,
+        pomo: pomo,
+        isDemo: isDemo
+      });
+    }
+    return out;
+  },
+
+  hatch: function (g) {
+    if (!this.HATCH_CACHE) {
+      var pc = document.createElement('canvas');
+      pc.width = 8; pc.height = 8;
+      var p = pc.getContext('2d');
+      p.strokeStyle = 'rgba(255,178,102,.55)';
+      p.lineWidth = 1.4;
+      p.beginPath();
+      p.moveTo(-2, 10); p.lineTo(10, -2);
+      p.moveTo(2, 10); p.lineTo(10, 2);
+      p.stroke();
+      this.HATCH_CACHE = pc;
+    }
+    return g.createPattern(this.HATCH_CACHE, 'repeat');
+  },
+
+  draw: function () {
+    var cv = $('#chartCanvas');
+    if (!cv) return;
+    var wrap = cv.parentElement;
+    var cssW = Math.max(220, wrap.clientWidth || 320);
+    var cssH = Math.max(200, wrap.clientHeight || 240);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var pxW = Math.round(cssW * dpr), pxH = Math.round(cssH * dpr);
+    if (cv.width !== pxW || cv.height !== pxH) { cv.width = pxW; cv.height = pxH; }
+    cv.style.width = cssW + 'px';
+    cv.style.height = cssH + 'px';
+
+    var g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, cssW, cssH);
+
+    var series = this.series();
+    var maxMin = 0, maxPomo = 0, sumMin = 0, sumPomo = 0;
+    for (var i = 0; i < series.length; i++) {
+      maxMin = Math.max(maxMin, series[i].focusMin);
+      maxPomo = Math.max(maxPomo, series[i].pomo);
+      sumMin += series[i].focusMin;
+      sumPomo += series[i].pomo;
+    }
+
+    var padL = 40, padR = 38, padT = 30, padB = 34;
+    var plotW = cssW - padL - padR;
+    var plotH = cssH - padT - padB;
+    if (plotW < 80 || plotH < 60) return;
+
+    /* 坐标上限按“整齐刻度”推导，保证刻度是整数且柱高不会顶满 */
+    var stepMin = niceStep(Math.max(maxMin, 40) / 5 * 1.04);
+    var yMaxMin = stepMin * 5;
+    var stepPomo = niceStep(Math.max(maxPomo, 4) / 5, true);
+    var yMaxPomo = Math.max(4, stepPomo * 5);
+
+    /* --- 今日背景带 --- */
+    var bandW = plotW / 7;
+    g.fillStyle = 'rgba(255,150,64,.055)';
+    g.fillRect(padL + bandW * 6, padT, bandW, plotH);
+
+    /* --- 横向网格与左侧刻度（分钟） --- */
+    g.lineWidth = 1;
+    g.font = '10px ' + 'ui-monospace, Consolas, monospace';
+    g.textBaseline = 'middle';
+    for (var t = 0; t <= 5; t++) {
+      var y = padT + plotH - (plotH * t / 5);
+      g.beginPath();
+      g.moveTo(padL, Math.round(y) + .5);
+      g.lineTo(padL + plotW, Math.round(y) + .5);
+      g.strokeStyle = t === 0 ? '#463c30' : 'rgba(255,255,255,.055)';
+      g.stroke();
+      g.fillStyle = '#7b7166';
+      g.textAlign = 'right';
+      g.fillText(String(Math.round(yMaxMin * t / 5)), padL - 7, y);
+      g.fillStyle = 'rgba(111,178,255,.62)';
+      g.textAlign = 'left';
+      var pv = yMaxPomo * t / 5;
+      g.fillText(pv % 1 === 0 ? String(pv) : pv.toFixed(1), padL + plotW + 7, y);
+    }
+
+    /* --- 轴标题 --- */
+    g.save();
+    g.font = '10px ' + '-apple-system, "Microsoft YaHei", sans-serif';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#8a8074';
+    g.textAlign = 'left';
+    g.fillText(L('分钟', 'Min'), 4, 13);
+    g.textAlign = 'right';
+    g.fillStyle = 'rgba(111,178,255,.8)';
+    g.fillText(L('番茄数', 'Pomodoros'), cssW - 4, 13);
+    g.restore();
+
+    /* --- 轴 --- */
+    g.strokeStyle = '#463c30';
+    g.beginPath();
+    g.moveTo(padL + .5, padT);
+    g.lineTo(padL + .5, padT + plotH);
+    g.lineTo(padL + plotW, padT + plotH);
+    g.stroke();
+
+    var pattern = this.hatch(g);
+    var barWMin = Math.max(7, bandW * 0.30);
+    var barWPon = Math.max(5, bandW * 0.17);
+    var gap = 3;
+    var labelFont = (bandW < 52 ? '600 9px ' : '600 10px ') + 'ui-monospace, Consolas, monospace';
+    var showDemoTag = bandW >= 52;
+
+    for (var k = 0; k < series.length; k++) {
+      var s = series[k];
+      var cx = padL + bandW * k + bandW / 2;
+      var hMin = s.focusMin > 0 ? Math.max(2, (s.focusMin / yMaxMin) * plotH) : 0;
+      var hPon = s.pomo > 0 ? Math.max(2, (s.pomo / yMaxPomo) * plotH) : 0;
+      var baseY = padT + plotH;
+
+      /* 分钟柱 */
+      if (hMin > 0) {
+        var xMin = cx - barWMin - gap / 2;
+        if (s.isDemo) {
+          g.fillStyle = pattern;
+          roundRectTop(g, xMin, baseY - hMin, barWMin, hMin, 4);
+          g.fill();
+          g.strokeStyle = 'rgba(255,178,102,.75)';
+          g.lineWidth = 1;
+          roundRectTop(g, xMin + .5, baseY - hMin + .5, barWMin - 1, hMin - 1, 4);
+          g.stroke();
+        } else {
+          var grd = g.createLinearGradient(0, baseY - hMin, 0, baseY);
+          grd.addColorStop(0, '#ffc27a');
+          grd.addColorStop(.55, '#ff9640');
+          grd.addColorStop(1, '#d97a24');
+          g.fillStyle = grd;
+          roundRectTop(g, xMin, baseY - hMin, barWMin, hMin, 4);
+          g.fill();
+        }
+        g.font = labelFont;
+        g.fillStyle = s.isToday ? '#ffd9b3' : '#c9a887';
+        g.textAlign = 'center';
+        g.textBaseline = 'bottom';
+        g.fillText(String(s.focusMin), xMin + barWMin / 2, baseY - hMin - 4);
+      }
+
+      /* 番茄柱 */
+      if (hPon > 0) {
+        var xPon = cx + gap / 2;
+        var h2 = hPon;
+        g.fillStyle = s.isDemo ? 'rgba(111,178,255,.32)' : 'rgba(111,178,255,.85)';
+        roundRectTop(g, xPon, baseY - h2, barWPon, h2, 3);
+        g.fill();
+        if (s.isDemo) {
+          g.strokeStyle = 'rgba(111,178,255,.5)';
+          g.lineWidth = 1;
+          roundRectTop(g, xPon + .5, baseY - h2 + .5, barWPon - 1, h2 - 1, 3);
+          g.stroke();
+        }
+        g.font = labelFont;
+        g.fillStyle = s.isDemo ? 'rgba(170,205,255,.7)' : '#a9d0ff';
+        g.textAlign = 'center';
+        g.textBaseline = 'bottom';
+        g.fillText(String(s.pomo), xPon + barWPon / 2, baseY - h2 - 4);
+      }
+
+      /* 日期刻度 */
+      g.font = (s.isToday ? '700 ' : '') + '10px ' + '-apple-system, "Microsoft YaHei", sans-serif';
+      g.fillStyle = s.isToday ? '#ffb268' : '#8a8074';
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillText(s.isToday ? L('今天', 'Today') : s.label, cx, padT + plotH + 9);
+      if (s.isDemo && showDemoTag) {
+        g.fillStyle = 'rgba(170,205,255,.5)';
+        g.font = '9px ' + '-apple-system, "Microsoft YaHei", sans-serif';
+        g.fillText(L('示例', 'Sample'), cx, padT + plotH + 21);
+      }
+    }
+
+    /* --- 空状态 --- */
+    if (sumMin === 0 && sumPomo === 0) {
+      g.fillStyle = 'rgba(12,10,8,.72)';
+      g.fillRect(padL + 4, padT + plotH / 2 - 30, plotW - 8, 60);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '600 12px ' + '-apple-system, "Microsoft YaHei", sans-serif';
+      g.fillStyle = '#c6bcae';
+      g.fillText(L('暂无记录 · 完成一个番茄后自动生成', 'No data yet · finish a Pomodoro to start'), padL + plotW / 2, padT + plotH / 2 - 9);
+      g.font = '11px ' + '-apple-system, "Microsoft YaHei", sans-serif';
+      g.fillStyle = '#8a8074';
+      g.fillText(L('也可点右上角「载入示例数据」预览效果', 'Or click “Load sample data” above to preview'), padL + plotW / 2, padT + plotH / 2 + 11);
+    }
+
+    /* --- 底部统计 --- */
+    var sumEl = $('#chartSumMin'), sumPomoEl = $('#chartSumPomo'), noteEl = $('#chartNote');
+    if (sumEl) sumEl.textContent = String(sumMin);
+    if (sumPomoEl) sumPomoEl.textContent = String(sumPomo);
+    var hasDemo = series.some(function (x) { return x.isDemo; });
+    if (noteEl) noteEl.textContent = hasDemo ? L('斜纹 / 半透明柱为示例数据', 'Hatched / translucent bars are sample data') : '';
+  },
+
+  seed: function (silent) {
+    var base = [
+      { focusMin: 38, pomo: 2, stands: 4, sedSec: 16200 },
+      { focusMin: 75, pomo: 3, stands: 5, sedSec: 21600 },
+      { focusMin: 52, pomo: 2, stands: 3, sedSec: 14400 },
+      { focusMin: 98, pomo: 4, stands: 6, sedSec: 25200 },
+      { focusMin: 44, pomo: 2, stands: 4, sedSec: 18000 },
+      { focusMin: 86, pomo: 3, stands: 5, sedSec: 19800 }
+    ];
+    var wrote = 0;
+    for (var i = 0; i < 6; i++) {
+      var key = dayKeyOffset(-(6 - i));
+      var real = Store.data.history[key];
+      if (real && (real.focusMin > 0 || real.pomo > 0)) continue;   /* 不覆盖真实记录 */
+      Store.data.demoHistory[key] = base[i];
+      wrote++;
+    }
+    if (wrote === 0) {
+      if (!silent) View.toast('', 'ℹ️',
+        L('近 6 天已有真实记录，示例数据不会覆盖', 'The last 6 days already have real data — samples won’t overwrite it'),
+        L('图表显示的是你自己的数据', 'The chart shows your own data'));
+      return;
+    }
+    Store.flush();
+    this.draw();
+    if (!silent) View.toast('ok', '📊',
+      L('已载入 ' + wrote + ' 天示例数据', 'Loaded ' + wrote + ' day' + (wrote > 1 ? 's' : '') + ' of sample data'),
+      L('仅用于展示图表样式，不计入今日统计；可随时「清除示例」', 'For chart preview only — not counted in today’s stats. Clear it anytime.'));
+  },
+
+  clearSeed: function () {
+    var n = Object.keys(Store.data.demoHistory || {}).length;
+    Store.data.demoHistory = {};
+    Store.flush();
+    this.draw();
+    View.toast('', '🧹', n ? L('已清除示例数据（' + n + ' 天）', 'Cleared sample data (' + n + ' day' + (n > 1 ? 's' : '') + ')') : L('当前没有示例数据', 'No sample data to clear'), '');
+  }
+};
+
+function niceStep(raw, small) {
+  var steps = small
+    ? [1, 2, 3, 4, 5, 10, 15, 20, 25, 50]
+    : [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500];
+  if (!isFinite(raw) || raw <= 0) return steps[0];
+  for (var i = 0; i < steps.length; i++) {
+    if (steps[i] >= raw) return steps[i];
+  }
+  return Math.ceil(raw / 100) * 100;
+}
+
+function roundRectTop(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, Math.max(0, h));
+  g.beginPath();
+  g.moveTo(x, y + h);
+  g.lineTo(x, y + r);
+  g.quadraticCurveTo(x, y, x + r, y);
+  g.lineTo(x + w - r, y);
+  g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h);
+  g.closePath();
+}
+
+/* ==========================================================================
+   10. 呼吸引导（4-4-6 节拍，1 分钟）
+   ========================================================================== */
+var Breath = {
+  running: false,
+  startAt: 0,
+  durMs: CFG.BREATH.total * 1000,
+  CYCLE: CFG.BREATH.inhale + CFG.BREATH.hold + CFG.BREATH.exhale,
+  phase: '',
+  CIRC: 0,
+  state: 'idle',
+
+  start: function () {
+    this.startAt = Date.now();
+    this.running = true;
+    this.state = 'running';
+    this.phase = '';
+    this.tick(this.startAt);
+    View.toast('ok', '🌿', L('呼吸练习开始', 'Breathing session started'), L('吸气 4s → 屏息 4s → 呼气 6s，跟着橙色圆走', 'Inhale 4s → hold 4s → exhale 6s — follow the orange circle'));
+  },
+
+  stop: function (silent) {
+    this.running = false;
+    this.state = 'idle';
+    var c = $('#breathCircle');
+    if (c) c.className = 'breath-circle idle';
+    if ($('#breathPhase')) $('#breathPhase').textContent = L('准备', 'Ready');
+    if ($('#breathPhaseSec')) $('#breathPhaseSec').textContent = '4-4-6';
+    if ($('#breathArc')) $('#breathArc').style.strokeDashoffset = String(this.CIRC || 515);
+    if (!silent && $('#breathRemain')) $('#breathRemain').textContent = '60';
+    if (!silent && $('#breathCycle')) $('#breathCycle').textContent = L('第 0 轮', 'Round 0');
+  },
+
+  tick: function (now) {
+    if (!this.running) return;
+    var el = now - this.startAt;
+    var left = this.durMs - el;
+    if (left <= 0) { this.finish(); return; }
+
+    /* 周期位置（秒）：el 为毫秒，CYCLE 为秒，必须换算后再取余 */
+    var cycMs = this.CYCLE * 1000;
+    var pos = (el % cycMs) / 1000;
+    var ph = pos < CFG.BREATH.inhale ? 'inhale' : (pos < CFG.BREATH.inhale + CFG.BREATH.hold ? 'hold' : 'exhale');
+    if (ph !== this.phase) {
+      this.phase = ph;
+      var c = $('#breathCircle');
+      if (c) c.className = 'breath-circle ' + ph;
+      var halo = $('#breathHalo');
+      if (halo) halo.style.transform = ph === 'exhale' ? 'scale(.82)' : 'scale(1.12)';
+      if ($('#breathPhase')) {
+        $('#breathPhase').textContent = ph === 'inhale' ? L('吸气', 'Inhale') : (ph === 'hold' ? L('屏息', 'Hold') : L('呼气', 'Exhale'));
+      }
+    }
+    var phLeft = ph === 'inhale' ? (CFG.BREATH.inhale - pos)
+      : (ph === 'hold' ? (CFG.BREATH.inhale + CFG.BREATH.hold - pos) : (this.CYCLE - pos));
+    if ($('#breathPhaseSec')) $('#breathPhaseSec').textContent = Math.max(1, Math.ceil(phLeft)) + 's';
+    if ($('#breathRemain')) $('#breathRemain').textContent = String(Math.ceil(left / 1000));
+    if ($('#breathCycle')) $('#breathCycle').textContent = L('第 ' + (Math.floor(el / cycMs) + 1) + ' 轮', 'Round ' + (Math.floor(el / cycMs) + 1));
+    var arc = $('#breathArc');
+    if (arc && this.CIRC) {
+      var frac = clamp(left / this.durMs, 0, 1);
+      arc.style.strokeDashoffset = String(this.CIRC * (1 - frac));
+    }
+  },
+
+  finish: function () {
+    this.running = false;
+    this.state = 'done';
+    var c = $('#breathCircle');
+    if (c) c.className = 'breath-circle idle';
+    if ($('#breathPhase')) $('#breathPhase').textContent = L('完成', 'Done');
+    if ($('#breathPhaseSec')) $('#breathPhaseSec').textContent = L('回到工位', 'Back to desk');
+    if ($('#breathRemain')) $('#breathRemain').textContent = '0';
+    if ($('#breathCycle')) $('#breathCycle').textContent = L('已完成', 'Complete');
+    if ($('#breathArc')) $('#breathArc').style.strokeDashoffset = '0';
+    SFX.play('done');
+    View.toast('ok', '🌿', L('呼吸练习完成，神清气爽', 'Breathing complete — feeling refreshed'), L('现在回到专注状态，或者继续休息一会儿', 'Back to focus, or enjoy a little more rest'));
+  },
+
+  /* 语言切换时刷新可见文案，不打断当前节奏 */
+  refresh: function () {
+    if (this.state === 'running') {
+      var map = { inhale: L('吸气', 'Inhale'), hold: L('屏息', 'Hold'), exhale: L('呼气', 'Exhale') };
+      if ($('#breathPhase')) $('#breathPhase').textContent = map[this.phase] || L('准备', 'Ready');
+      var cycMs = this.CYCLE * 1000;
+      var el = Date.now() - this.startAt;
+      if ($('#breathCycle')) $('#breathCycle').textContent = L('第 ' + (Math.floor(el / cycMs) + 1) + ' 轮', 'Round ' + (Math.floor(el / cycMs) + 1));
+    } else if (this.state === 'done') {
+      if ($('#breathPhase')) $('#breathPhase').textContent = L('完成', 'Done');
+      if ($('#breathPhaseSec')) $('#breathPhaseSec').textContent = L('回到工位', 'Back to desk');
+      if ($('#breathCycle')) $('#breathCycle').textContent = L('已完成', 'Complete');
+    } else {
+      if ($('#breathPhase')) $('#breathPhase').textContent = L('准备', 'Ready');
+      if ($('#breathPhaseSec')) $('#breathPhaseSec').textContent = '4-4-6';
+      if ($('#breathCycle')) $('#breathCycle').textContent = L('第 0 轮', 'Round 0');
+    }
+  }
+};
+
+/* ==========================================================================
+   11. 工位拉伸指引（1 分钟，分步 + 倒计时）
+   ========================================================================== */
+var Stretch = {
+  steps: [
+    { e: '🧍', t: '起身站立', d: '离开椅子，双脚与肩同宽，重量均匀落在两只脚上，下巴微收。', s: 15,
+      enT: 'Stand Up', enD: 'Leave your chair, feet shoulder-width apart, weight even on both feet, chin slightly tucked.' },
+    { e: '🙆', t: '双手上举伸展', d: '十指交叉翻掌向下压，再翻掌向上推，感受肋骨与侧腰被拉长。', s: 15,
+      enT: 'Overhead Reach', enD: 'Interlace your fingers, press the palms down, then push them up and feel the ribs and waist lengthen.' },
+    { e: '🤸', t: '体侧伸展', d: '右手越过头顶向左延展，保持 7 秒；换左手向右，骨盆保持正中。', s: 15,
+      enT: 'Side Bend', enD: 'Reach your right arm over your head and lean left for 7 seconds; switch sides, keeping the pelvis centered.' },
+    { e: '🔄', t: '肩颈绕环 + 远眺', d: '肩膀向后画大圈 5 次，再望向 6 米外 20 秒，让睫状肌放松。', s: 15,
+      enT: 'Shoulder Rolls + Distance Gaze', enD: 'Roll your shoulders back 5 times, then look at something 6 meters away for 20 seconds to relax your eye muscles.' }
+  ],
+  idx: 0,
+  running: false,
+  endAt: 0,
+
+  totalMs: function () {
+    var s = 0;
+    for (var i = 0; i < this.steps.length; i++) s += this.steps[i].s;
+    return s * 1000;
+  },
+
+  open: function () {
+    var modal = $('#stretchModal');
+    if (!modal) return;
+    this.buildDots();
+    modal.classList.add('on');
+    this.go(0);
+  },
+
+  close: function () {
+    this.running = false;
+    var modal = $('#stretchModal');
+    if (modal) modal.classList.remove('on');
+  },
+
+  buildDots: function () {
+    var box = $('#stretchDots');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < this.steps.length; i++) {
+      var d = document.createElement('i');
+      box.appendChild(d);
+    }
+    if ($('#stretchTag')) $('#stretchTag').textContent = L(this.steps.length + ' 步 · ' + Math.round(this.totalMs() / 1000) + 's', this.steps.length + ' steps · ' + Math.round(this.totalMs() / 1000) + 's');
+  },
+
+  go: function (i) {
+    this.idx = clamp(i, 0, this.steps.length - 1);
+    var st = this.steps[this.idx];
+    if ($('#stretchEmo')) $('#stretchEmo').textContent = st.e;
+    if ($('#stretchTitle')) $('#stretchTitle').textContent = this.titleOf(st);
+    if ($('#stretchDesc')) $('#stretchDesc').textContent = this.descOf(st);
+    if ($('#stretchTimer')) $('#stretchTimer').textContent = fmtClock(st.s * 1000);
+    this.endAt = Date.now() + st.s * 1000;
+    this.running = true;
+    var dots = $$('#stretchDots i');
+    for (var k = 0; k < dots.length; k++) {
+      dots[k].className = k < this.idx ? 'done' : (k === this.idx ? 'on' : '');
+    }
+    if ($('#stretchFoot')) $('#stretchFoot').textContent = this.footText();
+    if ($('#stretchPrev')) $('#stretchPrev').disabled = this.idx === 0;
+    if ($('#stretchNext')) $('#stretchNext').textContent = this.idx === this.steps.length - 1 ? L('完成', 'Done') : L('下一步', 'Next');
+    this.renderProgress(0);
+  },
+
+  renderProgress: function (inStepMs) {
+    var done = 0;
+    for (var i = 0; i < this.idx; i++) done += this.steps[i].s * 1000;
+    var total = this.totalMs();
+    var p = clamp((done + (inStepMs || 0)) / total, 0, 1);
+    if ($('#stretchProgress')) $('#stretchProgress').style.width = (p * 100) + '%';
+  },
+
+  tick: function (now) {
+    if (!this.running) return;
+    var stepMs = this.steps[this.idx].s * 1000;
+    var left = this.endAt - now;
+    if ($('#stretchTimer')) $('#stretchTimer').textContent = fmtClock(Math.max(0, left));
+    this.renderProgress(stepMs - Math.max(0, left));
+    if (left <= 0) {
+      if (this.idx < this.steps.length - 1) this.go(this.idx + 1);
+      else this.finish();
+    }
+  },
+
+  next: function () {
+    if (this.idx < this.steps.length - 1) this.go(this.idx + 1);
+    else this.finish();
+  },
+
+  prev: function () {
+    if (this.idx > 0) this.go(this.idx - 1);
+  },
+
+  finish: function () {
+    this.running = false;
+    this.close();
+    if ($('#stretchProgress')) $('#stretchProgress').style.width = '0%';
+    SFX.play('done');
+    View.toast('ok', '🤸', L('拉伸完成，已记录 1 次起身', 'Stretch complete — one stand-up logged'), L('回到工位时记得把椅子高度调回合适位置', 'Remember to readjust your chair when you sit back down'));
+  },
+
+  titleOf: function (st) { return I18N.lang === 'en' ? (st.enT || st.t) : st.t; },
+  descOf: function (st) { return I18N.lang === 'en' ? (st.enD || st.d) : st.d; },
+  footText: function () {
+    var total = Math.round(this.totalMs() / 1000);
+    if (I18N.lang === 'en') {
+      return (this.idx === 0 ? 'Starts automatically after you press “Stand up now”. ' : '')
+        + 'The full routine takes ' + total + ' seconds and logs one stand-up when complete.';
+    }
+    return (this.idx === 0 ? '点「立即起身」后自动开始；' : '') + '做完整套共 ' + total + ' 秒，完成会记录 1 次起身。';
+  },
+
+  /* 语言切换：只刷新文案，不重置倒计时 */
+  refresh: function () {
+    var modal = $('#stretchModal');
+    if (!modal || !modal.classList.contains('on')) return;
+    this.buildDots();
+    var st = this.steps[this.idx];
+    if ($('#stretchEmo')) $('#stretchEmo').textContent = st.e;
+    if ($('#stretchTitle')) $('#stretchTitle').textContent = this.titleOf(st);
+    if ($('#stretchDesc')) $('#stretchDesc').textContent = this.descOf(st);
+    if ($('#stretchFoot')) $('#stretchFoot').textContent = this.footText();
+    if ($('#stretchNext')) $('#stretchNext').textContent = this.idx === this.steps.length - 1 ? L('完成', 'Done') : L('下一步', 'Next');
+  }
+};
+
+/* ==========================================================================
+   12. 迷你悬浮窗（Document Picture-in-Picture，降级为可拖动浮层）
+   ========================================================================== */
+var PIP_CSS = [
+  '*{box-sizing:border-box;margin:0;padding:0}',
+  'body{background:linear-gradient(178deg,#241f1a,#141110);color:#f4eee6;',
+  'font-family:-apple-system,"Microsoft YaHei","Segoe UI",sans-serif;',
+  'height:100vh;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 14px;overflow:hidden}',
+  '.hd{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#ffc27a;letter-spacing:.4px}',
+  '.hd b{font-weight:650}',
+  '.ph{font-size:10.5px;color:#9c9082;letter-spacing:.6px}',
+  '.dg{font-family:ui-monospace,Consolas,monospace;font-size:34px;font-weight:600;letter-spacing:-1px;',
+  'font-variant-numeric:tabular-nums;line-height:1.05;color:#fff}',
+  '.tk{font-size:9.5px;color:#7b7166;min-height:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.btns{display:flex;gap:6px;margin-top:4px}',
+  'button{flex:1;cursor:pointer;border-radius:8px;border:1px solid #41372c;background:rgba(255,255,255,.06);',
+  'color:#e8e0d5;font-size:11px;padding:6px 8px;font-family:inherit}',
+  'button:hover{background:rgba(255,255,255,.12)}',
+  'button.pri{background:linear-gradient(180deg,#ffab5c,#f08528);border-color:#ffb673;color:#241505;font-weight:700}',
+  '.ft{font-size:8px;color:#5f574d;text-align:center;margin-top:2px}'
+].join('');
+
+var Mini = {
+  pip: null,
+  fallbackOpen: false,
+  drag: null,
+  supported: function () {
+    return !!(window.documentPictureInPicture && typeof window.documentPictureInPicture.requestWindow === 'function');
+  },
+
+  toggle: function () {
+    if (this.pip) { this.closePip(); return; }
+    if (this.fallbackOpen) { this.closeFallback(); return; }
+    this.open();
+  },
+
+  open: function () {
+    var self = this;
+    if (this.supported()) {
+      var p;
+      try {
+        p = window.documentPictureInPicture.requestWindow({ width: 316, height: 208, disallowReturnToOpener: false });
+      } catch (e) {
+        p = null;
+      }
+      if (p && typeof p.then === 'function') {
+        p.then(function (win) {
+          self.pip = win;
+          self.paintPip(win);
+          win.addEventListener('pagehide', function () {
+            self.pip = null;
+            View.toast('', '◱', L('迷你窗已关闭', 'Mini window closed'), L('可随时再点顶部「迷你窗」', 'Click “Mini Window” at the top anytime'));
+          });
+          View.toast('ok', '◱', L('已打开画中画迷你窗', 'Picture-in-Picture mini window opened'), L('可拖到屏幕任意角落，主窗口切后台也保持显示', 'Drag it anywhere on screen; it stays visible when the main window is in the background'));
+        }).catch(function (err) {
+          self.openFallback(L('画中画被浏览器拒绝（' + (err && err.message ? err.message : '需要用户手势或安全上下文') + '），已降级为页内浮层',
+            'Picture-in-Picture was blocked (' + (err && err.message ? err.message : 'a user gesture or secure context is required') + ') — using the in-page overlay instead'));
+        });
+        return;
+      }
+      this.openFallback(L('当前环境不支持文档画中画，已降级为页内浮层', 'Document Picture-in-Picture is unavailable here — using the in-page overlay'));
+      return;
+    }
+    this.openFallback(L('当前浏览器不支持 Document Picture-in-Picture，已降级为页内可拖动浮层', 'This browser does not support Document Picture-in-Picture — using a draggable in-page overlay'));
+  },
+
+  paintPip: function (win) {
+    var doc = win.document;
+    try {
+      doc.head.innerHTML = '<meta charset="utf-8"><title>' + L('迷你专注窗', 'DeskRhythm Mini') + '</title><style>' + PIP_CSS + '</style>';
+      doc.body.innerHTML = [
+        '<div class="hd"><span>🍅</span><b>' + L('迷你专注窗', 'Mini Focus') + '</b></div>',
+        '<div class="ph" id="ppPhase">' + L('专注 · 第 1 轮', 'Focus · Round 1') + '</div>',
+        '<div class="dg" id="ppDigits">25:00</div>',
+        '<div class="tk" id="ppTrack">' + L('当前无音轨', 'No track playing') + '</div>',
+        '<div class="btns">',
+        '<button id="ppToggle" class="pri">' + L('开始', 'Start') + '</button>',
+        '<button id="ppSkip">' + L('跳下一阶段', 'Next phase') + '</button>',
+        '</div>',
+        '<div class="ft">' + L('画中画窗口 · 关闭主窗口即失效', 'PiP window · closes with the main window') + '</div>'
+      ].join('');
+      var self = this;
+      var t = doc.getElementById('ppToggle');
+      var s = doc.getElementById('ppSkip');
+      if (t) t.addEventListener('click', function () { Timer.toggle(); self.sync(); });
+      if (s) s.addEventListener('click', function () { Timer.skip(); self.sync(); });
+      this.sync();
+    } catch (e) { /* 写文档失败则静默 */ }
+  },
+
+  closePip: function () {
+    try { if (this.pip) this.pip.close(); } catch (e) {}
+    this.pip = null;
+    View.toast('', '◱', L('画中画已关闭', 'Picture-in-Picture closed'), '');
+  },
+
+  openFallback: function (note) {
+    var card = $('#miniCard');
+    if (!card) return;
+    card.classList.add('on');
+    this.fallbackOpen = true;
+    var pos = Store.data.miniPos;
+    var w = card.offsetWidth || 252;
+    var h = card.offsetHeight || 190;
+    if (pos && typeof pos.left === 'number') {
+      card.style.left = clamp(pos.left, 4, Math.max(4, window.innerWidth - w - 4)) + 'px';
+      card.style.top = clamp(pos.top, 4, Math.max(4, window.innerHeight - h - 4)) + 'px';
+    } else {
+      card.style.left = Math.max(8, window.innerWidth - w - 24) + 'px';
+      card.style.top = Math.max(8, window.innerHeight - h - 90) + 'px';
+    }
+    card.style.right = 'auto';
+    card.style.bottom = 'auto';
+    if ($('#miniNote')) $('#miniNote').textContent = L('页内浮动卡片 · 拖动标题栏可移动', 'In-page floating card · drag the header to move');
+    this.sync();
+    if (note) View.toast('warn', '⚠️', L('迷你窗已降级', 'Mini window downgraded'), note);
+    else View.toast('', '◱', L('已打开页内浮动迷你窗', 'In-page mini window opened'), L('拖动标题栏可移动位置', 'Drag the header to move it'));
+  },
+
+  closeFallback: function () {
+    var card = $('#miniCard');
+    if (card) card.classList.remove('on');
+    this.fallbackOpen = false;
+  },
+
+  sync: function () {
+    if (!this.fallbackOpen && !this.pip) return;
+    var phase = View.phaseLabel();
+    var digits = fmtClock(Timer.remain);
+    var tracks = Audio.activeNames();
+    var trackTxt = tracks.length ? '♪ ' + tracks.join(' + ') : L('当前无音轨', 'No track playing');
+    var btnTxt = Timer.running ? L('暂停', 'Pause') : L('开始', 'Start');
+
+    if (this.fallbackOpen) {
+      var a = $('#miniPhase'), b = $('#miniDigits'), c = $('#miniTrack'), d = $('#miniToggle');
+      if (a) a.textContent = phase;
+      if (b) b.textContent = digits;
+      if (c) c.textContent = trackTxt;
+      if (d) d.textContent = btnTxt;
+    }
+    if (this.pip) {
+      try {
+        var doc = this.pip.document;
+        var e1 = doc.getElementById('ppPhase');
+        var e2 = doc.getElementById('ppDigits');
+        var e3 = doc.getElementById('ppTrack');
+        var e4 = doc.getElementById('ppToggle');
+        if (e1) e1.textContent = phase;
+        if (e2) e2.textContent = digits;
+        if (e3) e3.textContent = trackTxt;
+        if (e4) { e4.textContent = btnTxt; e4.className = Timer.running ? '' : 'pri'; }
+      } catch (err) { /* 窗口已关闭 */ }
+    }
+  },
+
+  bindDrag: function () {
+    var card = $('#miniCard');
+    var head = $('#miniDrag');
+    if (!card || !head) return;
+    var self = this;
+    head.addEventListener('pointerdown', function (e) {
+      if (e.target && e.target.tagName === 'BUTTON') return;
+      var r = card.getBoundingClientRect();
+      self.drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+      try { head.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    head.addEventListener('pointermove', function (e) {
+      if (!self.drag) return;
+      var x = clamp(e.clientX - self.drag.dx, 4, window.innerWidth - self.drag.w - 4);
+      var y = clamp(e.clientY - self.drag.dy, 4, window.innerHeight - self.drag.h - 4);
+      card.style.left = x + 'px';
+      card.style.top = y + 'px';
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+    });
+    var finishDrag = function () {
+      if (!self.drag) return;
+      var r = card.getBoundingClientRect();
+      Store.data.miniPos = { left: Math.round(r.left), top: Math.round(r.top) };
+      Store.save();
+      self.drag = null;
+    };
+    head.addEventListener('pointerup', finishDrag);
+    head.addEventListener('pointercancel', finishDrag);
+  }
+};
+
+/* ==========================================================================
+   13. 引导演示层（5 步 ≈ 2 分钟，零学习成本走完全流程）
+   ========================================================================== */
+var Tour = {
+  active: false,
+  idx: 0,
+  stepStart: 0,
+  iv: 0,
+  steps: [
+    {
+      target: '#cardTimer',
+      title: '番茄计时',
+      enTitle: 'Pomodoro Timer',
+      text: '默认 25 分钟专注 / 5 分钟短休 / 4 轮后 20 分钟长休，三类时长与长休间隔都能改。运行中浏览器标签页标题会同步倒计时（如 <em>24:59 · 专注中</em>）。空格启停，Ctrl+1 专注、Ctrl+2 休息。',
+      enText: '25-minute focus / 5-minute short break / 20-minute long break after 4 rounds by default — all three durations and the long-break interval are adjustable. While running, the browser tab title mirrors the countdown (e.g. <em>24:59 · Focusing</em>). Space starts or pauses; Ctrl+1 focus, Ctrl+2 break.',
+      before: function () { Timer.setPhase('focus', false); }
+    },
+    {
+      target: '#cardAudio',
+      title: '白噪音混音',
+      enTitle: 'Noise Mixer',
+      text: '7 条音轨全部由 Web Audio <em>实时合成</em>，没有任何音频文件：白/粉/褐噪声、雨声、咖啡厅、风扇、海浪。可任意叠加，每轨独立音量；上方是 AnalyserNode 驱动的实时频谱与波形。我先帮你打开白噪声试试。',
+      enText: 'All 7 tracks are <em>synthesized in real time</em> by Web Audio — zero audio files: white/pink/brown noise, rain, café, fan, ocean. Layer them freely with per-track volume; above is a live spectrum and waveform driven by an AnalyserNode. Let me turn on white noise for you.',
+      before: function () { Audio.setTrack('white', true, 45); View.renderAudio(); }
+    },
+    {
+      target: '#cardSed',
+      title: '久坐提醒',
+      enTitle: 'Sedentary Reminder',
+      text: '坐满 45 分钟前 2 分钟，左下角淡入小提示（<em>不弹窗</em>）；到点才给桌面通知 + 页内提示，可「延后 5 分钟 / 10 分钟 / 立即起身」。起身会弹出 1 分钟四步拉伸指引，今日坐姿时长与起身次数自动保存。',
+      enText: 'Two minutes before you reach 45 minutes seated, a small hint fades in at the bottom-left (<em>no pop-up</em>); at zero you get a desktop notification plus an in-page alert with “Snooze 5 / 10 min” and “Stand up now”. Standing up opens a 1-minute four-step stretch guide; today’s sitting time and stand-up count are saved automatically.'
+    },
+    {
+      target: '#cardTodo',
+      title: '待办联动',
+      enTitle: 'Task Link',
+      text: '新增 / 完成 / 删除 / 上下排序都能用。点任务文字设为<em>当前任务</em>，此后每完成一个番茄就自动给它 <em>+1 🍅</em>。试试在输入框写一个任务再回车。',
+      enText: 'Add, complete, delete and reorder tasks. Click a task name to make it the <em>current task</em>; every Pomodoro you finish then adds <em>+1 🍅</em> to it. Try typing a task in the box and pressing Enter.',
+      before: function () {
+        var inp = $('#todoInput');
+        if (inp && !inp.value) { inp.placeholder = L('在这里输入任务，回车添加（例如：整理周报大纲）', 'Type a task here and press Enter (e.g. Outline the weekly report)'); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 420); }
+      }
+    },
+    {
+      target: '#cardChart',
+      title: '数据图表',
+      enTitle: 'Data Chart',
+      text: '近 7 天专注分钟数与番茄完成数，用原生 canvas <em>手绘</em>：坐标轴、刻度、数值标签、高 DPI 适配，没有图表库。没记录时是空状态，我先载入一份示例数据给你看效果。',
+      enText: 'Focus minutes and completed Pomodoros for the last 7 days, <em>hand-drawn</em> on native canvas: axes, ticks, value labels and high-DPI support with no chart library. With no records it shows an empty state — let me load sample data so you can see it in action.',
+      before: function () { Chart.seed(true); }
+    }
+  ],
+
+  start: function () {
+    Audio.ensure();          /* 在用户手势内预热音频上下文 */
+    View.closeAbout();
+    this.active = true;
+    this.idx = 0;
+    var layer = $('#tourLayer');
+    if (layer) layer.classList.add('on');
+    this.go(0);
+    var self = this;
+    clearInterval(this.iv);
+    this.iv = setInterval(function () { self.pulse(); }, 120);
+    View.toast('ok', '▶', L('演示开始：约 2 分钟', 'Demo started · about 2 minutes'), L('每步 24 秒自动前进，也可用「下一步 / 结束」', 'Each step advances after 24s; use “Next / End” anytime'));
+  },
+
+  pulse: function () {
+    if (!this.active) return;
+    var p = clamp((Date.now() - this.stepStart) / CFG.DEMO_STEP_MS, 0, 1);
+    var bar = $('#tourProgress');
+    if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
+    /* 平滑滚动期间目标位置会变，定期重新定位气泡 */
+    if (Date.now() - (this._lastPlace || 0) > 260) {
+      this._lastPlace = Date.now();
+      this.place();
+    }
+    if (p >= 1) this.next(true);
+  },
+
+  go: function (i) {
+    if (!this.steps.length) return;
+    this.idx = clamp(i, 0, this.steps.length - 1);
+    var st = this.steps[this.idx];
+    var prev = $$('.tour-target');
+    for (var k = 0; k < prev.length; k++) prev[k].classList.remove('tour-target');
+    var el = $(st.target);
+    if (el) {
+      el.classList.add('tour-target');
+      try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+    }
+    if ($('#tourStepNo')) $('#tourStepNo').textContent = L('演示 ' + (this.idx + 1) + ' / ' + this.steps.length, 'Demo ' + (this.idx + 1) + ' / ' + this.steps.length);
+    if ($('#tourTitle')) $('#tourTitle').textContent = I18N.lang === 'en' ? (st.enTitle || st.title) : st.title;
+    if ($('#tourText')) $('#tourText').innerHTML = I18N.lang === 'en' ? (st.enText || st.text) : st.text;
+    if ($('#tourCount')) $('#tourCount').textContent = (this.idx + 1) + ' / ' + this.steps.length;
+    if ($('#tourPrev')) $('#tourPrev').disabled = this.idx === 0;
+    if ($('#tourNext')) $('#tourNext').textContent = this.idx === this.steps.length - 1 ? L('完成演示', 'Finish demo') : L('下一步', 'Next');
+    var bar = $('#tourProgress');
+    if (bar) bar.style.width = '0%';
+    this.stepStart = Date.now();
+    if (typeof st.before === 'function') { try { st.before(); } catch (e) {} }
+    this.place();
+  },
+
+  place: function () {
+    var bub = $('#tourBubble');
+    if (!bub) return;
+    var st = this.steps[this.idx];
+    if (!st) return;
+    var el = $(st.target);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    var bw = bub.offsetWidth || 320;
+    var bh = bub.offsetHeight || 170;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var below = r.bottom + 12 + bh <= vh - 8;
+    var top = below ? (r.bottom + 12) : Math.max(8, r.top - bh - 12);
+    var left = clamp(r.left + r.width / 2 - bw / 2, 12, Math.max(12, vw - bw - 12));
+    /* 目标太矮或超出视口时改为底部居中 */
+    if (r.height < 40 || r.top - bh - 12 < 8) {
+      top = Math.max(8, vh - bh - 24);
+      left = clamp(vw / 2 - bw / 2, 12, Math.max(12, vw - bw - 12));
+    }
+    bub.style.top = top + 'px';
+    bub.style.left = left + 'px';
+    var arrow = $('#tourArrow');
+    if (arrow) {
+      if (below) {
+        arrow.style.top = '-7px';
+        arrow.style.bottom = 'auto';
+        arrow.style.left = clamp(r.left + r.width / 2 - left - 6, 10, bw - 24) + 'px';
+        arrow.style.transform = 'rotate(45deg)';
+      } else {
+        arrow.style.bottom = '-7px';
+        arrow.style.top = 'auto';
+        arrow.style.left = clamp(r.left + r.width / 2 - left - 6, 10, bw - 24) + 'px';
+        arrow.style.transform = 'rotate(225deg)';
+      }
+    }
+  },
+
+  next: function (auto) {
+    if (!this.active) return;
+    if (this.idx >= this.steps.length - 1) { this.end(); return; }
+    this.go(this.idx + 1);
+    if (auto) {
+      /* 自动前进时不再叠加 toast，避免刷屏 */
+    }
+  },
+
+  prev: function () {
+    if (!this.active) return;
+    if (this.idx > 0) this.go(this.idx - 1);
+  },
+
+  /* 语言切换：刷新当前气泡，不重置进度 */
+  refresh: function () {
+    if (!this.active) return;
+    var st = this.steps[this.idx];
+    if (!st) return;
+    if ($('#tourStepNo')) $('#tourStepNo').textContent = L('演示 ' + (this.idx + 1) + ' / ' + this.steps.length, 'Demo ' + (this.idx + 1) + ' / ' + this.steps.length);
+    if ($('#tourTitle')) $('#tourTitle').textContent = I18N.lang === 'en' ? (st.enTitle || st.title) : st.title;
+    if ($('#tourText')) $('#tourText').innerHTML = I18N.lang === 'en' ? (st.enText || st.text) : st.text;
+    if ($('#tourNext')) $('#tourNext').textContent = this.idx === this.steps.length - 1 ? L('完成演示', 'Finish demo') : L('下一步', 'Next');
+  },
+
+  end: function () {
+    if (!this.active) return;
+    this.active = false;
+    clearInterval(this.iv);
+    var layer = $('#tourLayer');
+    if (layer) layer.classList.remove('on');
+    var prev = $$('.tour-target');
+    for (var k = 0; k < prev.length; k++) prev[k].classList.remove('tour-target');
+    View.toast('ok', '✓', L('演示结束，可以自己上手了', 'Demo complete — you’re ready to go'), L('按 空格 开始第一个番茄；或用「全部停止」关掉试听的音轨', 'Press Space to start your first Pomodoro, or click “Stop all” to silence the demo track'));
+  }
+};
+
+/* ==========================================================================
+   14. 渲染层（所有 DOM 更新集中于此）
+   ========================================================================== */
+var View = {
+  ARC: 2 * Math.PI * 88,
+  _lastTitle: '',
+  _lastSoft: 0,
+
+  /* ---------- 顶部统计 ---------- */
+  renderStats: function () {
+    var day = Store.day();
+    if ($('#statPomo')) $('#statPomo').textContent = String(day.pomo);
+    if ($('#statMin')) $('#statMin').textContent = String(day.focusMin);
+    if ($('#statSed')) $('#statSed').textContent = fmtMin(day.sedSec);
+    if ($('#statStand')) $('#statStand').textContent = String(day.stands);
+  },
+
+  /* ---------- 番茄钟 ---------- */
+  phaseLabel: function () {
+    if (Timer.phase !== 'focus') return Timer.phaseName(Timer.phase);
+    var every = Math.max(2, Math.round(Store.data.settings.longEvery || 4));
+    var done = Store.day().pomo % every;
+    if (done === 0 && Store.day().pomo > 0) done = every;
+    var round = Math.min(done + 1, every);
+    return L('专注 · 第 ' + round + ' 轮', 'Focus · Round ' + round);
+  },
+
+  renderTimer: function () {
+    var digits = $('#timerDigits');
+    if (!digits) return;
+    var left = Math.max(0, Timer.remain);
+    digits.textContent = fmtClock(left);
+
+    var frac = Timer.total > 0 ? clamp(left / Timer.total, 0, 1) : 0;
+    var arc = $('#ringArc');
+    if (arc) {
+      arc.style.strokeDasharray = String(this.ARC);
+      arc.style.strokeDashoffset = String(this.ARC * (1 - frac));
+    }
+    var wrap = $('#ringWrap');
+    if (wrap) {
+      if (Timer.phase === 'focus') wrap.classList.remove('is-break');
+      else wrap.classList.add('is-break');
+    }
+    if ($('#timerPhaseLabel')) $('#timerPhaseLabel').textContent = this.phaseLabel();
+
+    var hint;
+    if (Timer.running) hint = L('进行中 · 空格暂停', 'Running · Space to pause');
+    else if (Timer.remain < Timer.total) hint = L('已暂停 · 空格继续', 'Paused · Space to resume');
+    else hint = L('空格开始 · Ctrl+1 / Ctrl+2 切模式', 'Space to start · Ctrl+1/2 to switch');
+    if ($('#timerHint')) $('#timerHint').textContent = hint;
+
+    var btn = $('#btnStart');
+    if (btn) {
+      if (Timer.running) btn.textContent = L('暂停', 'Pause');
+      else if (Timer.remain < Timer.total) btn.textContent = L('继续', 'Resume');
+      else btn.textContent = Timer.phase === 'focus' ? L('开始专注', 'Start focus') : L('开始' + Timer.PHASE_NAME[Timer.phase], 'Start ' + Timer.PHASE_NAME_EN[Timer.phase].toLowerCase());
+    }
+
+    var tabs = $$('#phaseTabs .tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-phase') === Timer.phase);
+    }
+
+    /* 轮次圆点 */
+    var every = Math.max(2, Math.round(Store.data.settings.longEvery || 4));
+    var pomo = Store.day().pomo;
+    var done = pomo % every;
+    if (done === 0 && pomo > 0) done = every;
+    var dots = $$('#roundDots .dot');
+    if (dots.length !== every) {
+      var box = $('#roundDots');
+      if (box) {
+        box.innerHTML = '';
+        for (var d = 0; d < every; d++) {
+          var dot = document.createElement('span');
+          dot.className = 'dot';
+          box.appendChild(dot);
+        }
+        dots = $$('#roundDots .dot');
+      }
+    }
+    for (var j = 0; j < dots.length; j++) {
+      dots[j].classList.toggle('done', j < done);
+      dots[j].classList.toggle('now', j === done && Timer.phase === 'focus' && Timer.running);
+    }
+    if ($('#roundsText')) $('#roundsText').textContent = done + ' / ' + every;
+
+    /* 阶段流程示意：专注 → 短休 → … → 长休，高亮当前阶段类型 */
+    var flow = $('#timerFlow');
+    if (flow) {
+      if (flow.getAttribute('data-every') !== String(every) + '|' + I18N.lang) {
+        flow.setAttribute('data-every', String(every) + '|' + I18N.lang);
+        var fhtml = '';
+        for (var fi = 1; fi <= every; fi++) {
+          fhtml += '<span class="fs" data-fp="focus">' + L('专注', 'Focus') + '</span><span class="fa">▸</span>';
+          fhtml += '<span class="fs" data-fp="' + (fi === every ? 'long' : 'short') + '">' + (fi === every ? L('长休', 'Long') : L('短休', 'Short')) + '</span>';
+          if (fi < every) fhtml += '<span class="fa">▸</span>';
+        }
+        flow.innerHTML = fhtml;
+      }
+      var chips = $$('.fs', flow);
+      var rawDone = pomo % every;
+      var curChip = Timer.phase === 'long'
+        ? (every * 2 - 1)
+        : (Timer.phase === 'short' ? Math.max(1, rawDone * 2 - 1) : Math.min(rawDone * 2, (every - 1) * 2));
+      for (var ci = 0; ci < chips.length; ci++) {
+        chips[ci].classList.toggle('on', ci === curChip);
+        chips[ci].classList.toggle('past', ci < curChip);
+      }
+    }
+
+    this.updateTitle();
+  },
+
+  updateTitle: function () {
+    var t;
+    if (Timer.running) t = fmtClock(Timer.remain) + ' · ' + Timer.phaseRun(Timer.phase);
+    else if (Timer.remain < Timer.total) t = fmtClock(Timer.remain) + ' · ' + L('已暂停', 'Paused');
+    else t = fmtClock(Timer.remain) + ' · ' + Timer.phaseName(Timer.phase);
+    if (t !== this._lastTitle) {
+      this._lastTitle = t;
+      document.title = t;
+    }
+  },
+
+  /* ---------- 音频 ---------- */
+  buildTracks: function () {
+    var box = $('#trackList');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < CFG.TRACKS.length; i++) {
+      var t = CFG.TRACKS[i];
+      var row = document.createElement('div');
+      row.className = 'track';
+      row.setAttribute('data-track', t.id);
+
+      var btn = document.createElement('button');
+      btn.className = 'track-toggle';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', 'false');
+      var ic = document.createElement('span');
+      ic.className = 'ic';
+      ic.textContent = t.icon;
+      var nameWrap = document.createElement('span');
+      nameWrap.className = 'track-name';
+      nameWrap.textContent = trackName(t);
+      var desc = document.createElement('span');
+      desc.className = 'track-desc';
+      desc.textContent = trackDesc(t);
+      nameWrap.appendChild(desc);
+      btn.appendChild(ic);
+      btn.appendChild(nameWrap);
+
+      var range = document.createElement('input');
+      range.type = 'range';
+      range.min = '0';
+      range.max = '100';
+      range.step = '1';
+      range.className = 'track-range';
+      range.id = 'vol-' + t.id;
+      range.setAttribute('aria-label', I18N.lang === 'en' ? trackName(t) + ' volume' : t.name + ' 音量');
+      range.value = String(typeof Audio.vols[t.id] === 'number' ? Audio.vols[t.id] : 50);
+
+      var vol = document.createElement('span');
+      vol.className = 'track-vol';
+      vol.id = 'volval-' + t.id;
+      vol.textContent = range.value + '%';
+
+      row.appendChild(btn);
+      row.appendChild(range);
+      row.appendChild(vol);
+      box.appendChild(row);
+
+      (function (track, button, rng, volEl, rowEl) {
+        button.addEventListener('click', function () {
+          var willOn = !Audio.enabled[track.id];
+          Audio.setTrack(track.id, willOn, parseInt(rng.value, 10));
+          Store.data.lastScene = null;
+          View.renderAudio();
+          View.renderScenes();
+        });
+        rng.addEventListener('input', function () {
+          var v = parseInt(rng.value, 10);
+          var on = v > 0 ? true : Audio.enabled[track.id];
+          if (v === 0) on = false;
+          Audio.setTrack(track.id, on, v);
+          Store.data.lastScene = null;
+          View.renderAudio();
+          View.renderScenes();
+        });
+      })(t, btn, range, vol, row);
+    }
+    this.renderAudio();
+    this.renderMaster();
+  },
+
+  fillRange: function (input) {
+    if (!input) return;
+    var min = parseFloat(input.min || '0');
+    var max = parseFloat(input.max || '100');
+    var v = parseFloat(input.value || '0');
+    var p = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--fill', p + '%');
+  },
+
+  renderAudio: function () {
+    for (var i = 0; i < CFG.TRACKS.length; i++) {
+      var t = CFG.TRACKS[i];
+      var row = document.querySelector('.track[data-track="' + t.id + '"]');
+      if (!row) continue;
+      var on = !!Audio.enabled[t.id];
+      row.classList.toggle('on', on);
+      var btn = row.querySelector('.track-toggle');
+      if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var rng = row.querySelector('.track-range');
+      var volEl = row.querySelector('.track-vol');
+      var v = typeof Audio.vols[t.id] === 'number' ? Audio.vols[t.id] : 50;
+      if (rng && document.activeElement !== rng) rng.value = String(v);
+      if (rng) this.fillRange(rng);
+      if (volEl) volEl.textContent = v + '%';
+    }
+  },
+
+  renderMaster: function () {
+    var rng = $('#masterVol');
+    if (rng) {
+      var v = Math.round((Audio.masterVol != null ? Audio.masterVol : 0.8) * 100);
+      if (document.activeElement !== rng) rng.value = String(v);
+      this.fillRange(rng);
+      if ($('#masterVal')) $('#masterVal').textContent = v + '%';
+    }
+  },
+
+  /* ---------- 久坐 ---------- */
+  renderSed: function () {
+    var limit = Sed.limitMs();
+    var left = limit - Sed.acc;
+    var over = left <= 0;
+    var clock = $('#sedClock');
+    if (clock) {
+      clock.textContent = fmtClock(Math.max(0, left));
+      clock.classList.toggle('over', over);
+    }
+    if ($('#sedClockCap')) $('#sedClockCap').textContent = over ? L('已超时 · 请起身', 'Overdue · stand up') : L('距下次提醒', 'Until next reminder');
+
+    if ($('#sedSit')) $('#sedSit').textContent = fmtMin(Sed.acc / 1000);
+    if ($('#sedToday')) $('#sedToday').textContent = fmtMin(Store.day().sedSec);
+    if ($('#sedStands')) $('#sedStands').textContent = String(Store.day().stands);
+
+    var p = limit > 0 ? clamp(Sed.acc / limit, 0, 1) : 0;
+    if ($('#sedBarFill')) $('#sedBarFill').style.width = (p * 100).toFixed(1) + '%';
+    var bar = $('#sedBar');
+    if (bar) {
+      bar.classList.toggle('warn', Sed.acc >= Sed.warnAt() && !over);
+      bar.classList.toggle('over', over);
+    }
+    var tag = $('#sedStateTag');
+    if (tag) {
+      tag.textContent = Sed.running ? (over ? L('需要起身', 'Time to move') : (Sed.acc >= Sed.warnAt() ? L('即将提醒', 'Warning soon') : L('计时中', 'Tracking'))) : L('已暂停', 'Paused');
+      tag.className = 'tag spacer ' + (!Sed.running ? '' : (over || Sed.acc >= Sed.warnAt() ? 'tag-warn' : 'tag-on'));
+    }
+    if ($('#sedLimitShow')) $('#sedLimitShow').textContent = String(Math.round(Store.data.sedLimit));
+    if ($('#sedWarnShow')) $('#sedWarnShow').textContent = String(CFG.SED.warn);
+  },
+
+  softHint: function () {
+    var el = $('#softHint');
+    if (!el) return;
+    this._lastSoft = Date.now();
+    var mins = Math.max(1, Math.round((Sed.limitMs() - Sed.acc) / 60000));
+    if ($('#softHintTitle')) $('#softHintTitle').textContent = I18N.lang === 'en'
+      ? (mins >= 1 ? 'Time to stand up in ' + mins + ' min' : 'Time to stand up right about now')
+      : (minutesText(mins) + '后该起身了');
+    el.classList.add('show');
+    var self = this;
+    clearTimeout(this._softT);
+    this._softT = setTimeout(function () { self.hideSoftHint(); }, 9000);
+  },
+  hideSoftHint: function () {
+    var el = $('#softHint');
+    if (el) el.classList.remove('show');
+    clearTimeout(this._softT);
+  },
+
+  showSedAlert: function () {
+    var el = $('#sedAlert');
+    if (el) el.classList.add('on');
+    var card = $('#cardSed');
+    if (card && card.getBoundingClientRect().top < 0) {
+      try { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { card.scrollIntoView(); }
+    }
+  },
+  hideSedAlert: function () {
+    var el = $('#sedAlert');
+    if (el) el.classList.remove('on');
+  },
+
+  /* ---------- 待办 ---------- */
+  renderTodo: function () {
+    var box = $('#todoList');
+    if (!box) return;
+    var tasks = Store.data.tasks;
+    var doneCount = 0;
+    for (var i = 0; i < tasks.length; i++) if (tasks[i].done) doneCount++;
+    if ($('#todoMeta')) $('#todoMeta').textContent = doneCount + ' / ' + tasks.length + ' ' + L('完成', 'done');
+
+    if (!tasks.length) {
+      box.innerHTML = L(
+        '<div class="todo-empty">还没有任务。<br>建议只写 1–3 件今天真正要做的事，然后点它设为「当前任务」。</div>',
+        '<div class="todo-empty">No tasks yet.<br>Pick just 1–3 things that truly matter today, then click one to make it your current task.</div>'
+      );
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    for (var k = 0; k < tasks.length; k++) {
+      var t = tasks[k];
+      var row = document.createElement('div');
+      row.className = 'todo' + (t.done ? ' done' : '') + (Store.data.selectedTaskId === t.id ? ' sel' : '');
+      row.setAttribute('data-id', t.id);
+
+      var chk = document.createElement('button');
+      chk.className = 'todo-check';
+      chk.type = 'button';
+      chk.textContent = '✓';
+      chk.setAttribute('aria-label', t.done ? L('标记为未完成', 'Mark as incomplete') : L('标记为已完成', 'Mark as complete'));
+
+      var txt = document.createElement('div');
+      txt.className = 'todo-text';
+      txt.textContent = t.text;
+      txt.title = t.text;
+      txt.setAttribute('data-i18n-skip', '');
+
+      var tools = document.createElement('div');
+      tools.className = 'todo-tools';
+      var badge = document.createElement('span');
+      badge.className = 'tomato-badge' + (t.tomatoes ? '' : ' zero');
+      badge.textContent = '🍅 ' + (t.tomatoes || 0);
+      badge.title = L('该任务累计番茄数', 'Pomodoros logged for this task');
+      var up = document.createElement('button');
+      up.className = 'icon-btn';
+      up.type = 'button';
+      up.textContent = '↑';
+      up.title = L('上移', 'Move up');
+      var down = document.createElement('button');
+      down.className = 'icon-btn';
+      down.type = 'button';
+      down.textContent = '↓';
+      down.title = L('下移', 'Move down');
+      var del = document.createElement('button');
+      del.className = 'icon-btn danger';
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = L('删除', 'Delete');
+      tools.appendChild(badge);
+      tools.appendChild(up);
+      tools.appendChild(down);
+      tools.appendChild(del);
+
+      row.appendChild(chk);
+      row.appendChild(txt);
+      row.appendChild(tools);
+      frag.appendChild(row);
+
+      (function (id, rowEl) {
+        rowEl.querySelector('.todo-check').addEventListener('click', function (e) { e.stopPropagation(); Todo.toggleDone(id); });
+        rowEl.querySelector('.todo-text').addEventListener('click', function () { Todo.select(id); });
+        var btns = rowEl.querySelectorAll('.icon-btn');
+        btns[0].addEventListener('click', function () { Todo.move(id, -1); });
+        btns[1].addEventListener('click', function () { Todo.move(id, 1); });
+        btns[2].addEventListener('click', function () { Todo.remove(id); });
+      })(t.id, row);
+    }
+    box.innerHTML = '';
+    box.appendChild(frag);
+  },
+
+  /* ---------- 场景预设 ---------- */
+  buildScenes: function () {
+    var box = $('#sceneList');
+    if (!box) return;
+    box.innerHTML = '';
+    for (var i = 0; i < CFG.SCENES.length; i++) {
+      var sc = CFG.SCENES[i];
+      var btn = document.createElement('button');
+      btn.className = 'scene';
+      btn.type = 'button';
+      btn.setAttribute('data-scene', sc.id);
+
+      var emo = document.createElement('span');
+      emo.className = 'scene-emo';
+      emo.textContent = sc.emoji;
+
+      var mid = document.createElement('span');
+      var nm = document.createElement('span');
+      nm.className = 'scene-name';
+      nm.textContent = sceneName(sc);
+      var ds = document.createElement('span');
+      ds.className = 'scene-desc';
+      ds.textContent = sceneDesc(sc);
+      mid.appendChild(nm);
+      mid.appendChild(ds);
+
+      var mixTxt = document.createElement('span');
+      mixTxt.className = 'scene-mix';
+      var lines = [];
+      for (var id in sc.mix) {
+        if (!Object.prototype.hasOwnProperty.call(sc.mix, id)) continue;
+        var tr = CFG.TRACKS.filter(function (x) { return x.id === id; })[0];
+        lines.push((tr ? trackName(tr) : id) + ' ' + sc.mix[id]);
+      }
+      mixTxt.textContent = lines.join('\n');
+
+      btn.appendChild(emo);
+      btn.appendChild(mid);
+      btn.appendChild(mixTxt);
+      box.appendChild(btn);
+
+      (function (scene) {
+        btn.addEventListener('click', function () { View.applyScene(scene); });
+      })(sc);
+    }
+    this.renderScenes();
+  },
+
+  applyScene: function (sc) {
+    Audio.ensure();
+    Audio.applyMix(sc.mix);
+    Store.data.lastScene = sc.id;
+    Store.flush();
+    this.renderAudio();
+    this.renderScenes();
+    var parts = [];
+    for (var id in sc.mix) {
+      if (!Object.prototype.hasOwnProperty.call(sc.mix, id)) continue;
+      var tr = CFG.TRACKS.filter(function (x) { return x.id === id; })[0];
+      parts.push((tr ? trackName(tr) : id) + ' ' + sc.mix[id]);
+    }
+    View.toast('ok', sc.emoji, L('已套用「' + sc.name + '」', 'Scene applied: “' + sceneName(sc) + '”'), parts.join(' + '));
+  },
+
+  renderScenes: function () {
+    var els = $$('.scene');
+    for (var i = 0; i < els.length; i++) {
+      els[i].classList.toggle('on', els[i].getAttribute('data-scene') === Store.data.lastScene);
+    }
+    var tag = $('#sceneTag');
+    if (tag) {
+      var cur = null;
+      for (var j = 0; j < CFG.SCENES.length; j++) if (CFG.SCENES[j].id === Store.data.lastScene) cur = CFG.SCENES[j];
+      tag.textContent = cur ? sceneName(cur) : L('自定义 / 未选择', 'Custom / none');
+    }
+  },
+
+  /* ---------- 其他渲染 ---------- */
+  renderPerm: function () {
+    var p = Notify.permission();
+    var txt = p === 'granted' ? L('通知：已授权', 'Notifications: granted')
+      : p === 'denied' ? L('通知：已拒绝', 'Notifications: denied')
+        : p === 'unsupported' ? L('通知：浏览器不支持', 'Notifications: unsupported')
+          : L('通知：未授权', 'Notifications: not granted');
+    var tag = $('#permTag');
+    if (tag) {
+      tag.textContent = txt;
+      tag.className = 'tag ' + (p === 'granted' ? 'tag-on' : (p === 'denied' ? 'tag-warn' : ''));
+    }
+    var about = $('#aboutNotify');
+    if (about) about.textContent = p === 'granted' ? L('已授权', 'Granted')
+      : p === 'denied' ? L('已拒绝', 'Denied')
+        : p === 'unsupported' ? L('浏览器不支持', 'Not supported')
+          : L('未授权', 'Not granted');
+    var pip = $('#aboutPip');
+    if (pip) pip.textContent = Mini.supported() ? L('Document PiP 可用', 'Document PiP available') : L('不支持（已降级浮层）', 'Not supported (overlay fallback)');
+    var ctx = $('#aboutCtx');
+    if (ctx) ctx.textContent = window.isSecureContext ? L('安全上下文', 'Secure context') : L('非安全上下文', 'Non-secure context');
+  },
+
+  renderAll: function () {
+    this.renderTimer();
+    this.renderStats();
+    this.renderSed();
+    this.renderTodo();
+    this.renderAudio();
+    this.renderScenes();
+    this.renderPerm();
+    if (Store.data.dim > 0) this.setDim(Store.data.dim, true);
+    Chart.draw();
+  },
+
+  /* ---------- 调光 ---------- */
+  setDim: function (v, silent) {
+    v = clamp(Math.round(v), 0, 60);
+    Store.data.dim = v;
+    var dimmer = $('#dimmer');
+    if (dimmer) dimmer.style.opacity = String(v / 100);
+    var prev = $('#dimPreview');
+    if (prev) prev.style.setProperty('--dim', String(v / 100));
+    if ($('#dimRange') && document.activeElement !== $('#dimRange')) $('#dimRange').value = String(v);
+    if ($('#dimVal')) $('#dimVal').textContent = v + '%';
+    if ($('#dimTag')) $('#dimTag').textContent = v === 0 ? L('关闭', 'Off') : v + '%';
+    var r = $('#dimRange');
+    if (r) this.fillRange(r);
+    if (!silent) Store.save();
+  },
+
+  /* ---------- Toast ---------- */
+  toast: function (kind, emo, msg, sub, actions) {
+    var box = $('#toasts');
+    if (!box) return;
+    while (box.children.length >= 4) box.removeChild(box.firstChild);
+    var el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+
+    var e = document.createElement('span');
+    e.className = 'emo';
+    e.textContent = emo || '💡';
+
+    var m = document.createElement('div');
+    m.className = 'msg';
+    var b = document.createElement('b');
+    b.textContent = msg == null ? '' : String(msg);
+    m.appendChild(b);
+    if (sub) {
+      var s = document.createElement('div');
+      s.className = 'sub';
+      s.textContent = sub;
+      m.appendChild(s);
+    }
+    if (actions && actions.length) {
+      var act = document.createElement('div');
+      act.className = 'act';
+      for (var i = 0; i < actions.length; i++) {
+        (function (a) {
+          var btn = document.createElement('button');
+          btn.className = 'btn btn-xs ' + (a.cls || '');
+          btn.type = 'button';
+          btn.textContent = a.label;
+          btn.addEventListener('click', function () {
+            try { a.fn(); } catch (err) {}
+            dismiss();
+          });
+          act.appendChild(btn);
+        })(actions[i]);
+      }
+      m.appendChild(act);
+    }
+
+    var close = document.createElement('button');
+    close.className = 't-close';
+    close.type = 'button';
+    close.textContent = '✕';
+    close.setAttribute('aria-label', L('关闭提示', 'Close notification'));
+
+    el.appendChild(e);
+    el.appendChild(m);
+    el.appendChild(close);
+    box.appendChild(el);
+
+    var dismissed = false;
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      el.classList.add('out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+    }
+    close.addEventListener('click', dismiss);
+    setTimeout(dismiss, actions && actions.length ? 11000 : 5200);
+  },
+
+  suggestBreath: function () {
+    this.toast('ok', '☕', L('休息中，不如做一次 1 分钟呼吸', 'On a break? Try one minute of breathing'), L('4 秒吸气 / 4 秒屏息 / 6 秒呼气，替代刷手机', 'Inhale 4s / hold 4s / exhale 6s — a better habit than scrolling'), [
+      { label: L('开始呼吸', 'Start breathing'), cls: 'btn-accent', fn: function () { Breath.start(); } },
+      { label: L('开始拉伸', 'Start stretch'), cls: '', fn: function () { Stretch.open(); } }
+    ]);
+  },
+
+  closeAbout: function () {
+    var a = $('#about');
+    if (a) a.classList.remove('on');
+  }
+};
+
+function minutesText(m) {
+  if (I18N.lang === 'en') return m >= 1 ? (m + ' min') : 'in a moment';
+  return m >= 1 ? (m + ' 分钟') : '马上';
+}
+
+/* ==========================================================================
+   15. 可视化（AnalyserNode → canvas，实时频谱 + 波形）
+   ========================================================================== */
+var Viz = {
+  _w: 0,
+  _h: 0,
+  _last: 0,
+
+  resize: function () {
+    var cv = $('#vizCanvas');
+    if (!cv) return;
+    var wrap = cv.parentElement;
+    var w = Math.max(120, wrap.clientWidth);
+    var h = Math.max(80, wrap.clientHeight || 110);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    this._w = w;
+    this._h = h;
+    this._dpr = dpr;
+  },
+
+  loop: function (ts) {
+    requestAnimationFrame(Viz.loop);
+    if (ts - Viz._last < 33) return;
+    Viz._last = ts;
+    if (document.hidden) return;
+    Viz.draw();
+  },
+
+  draw: function () {
+    var cv = $('#vizCanvas');
+    if (!cv) return;
+    if (!this._w) this.resize();
+    var g = cv.getContext('2d');
+    var w = this._w, h = this._h, dpr = this._dpr || 1;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    /* 基线 */
+    g.strokeStyle = 'rgba(255,255,255,.07)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0, h / 2);
+    g.lineTo(w, h / 2);
+    g.stroke();
+
+    var A = Audio.analyser;
+    var live = A && Audio.ctx && Audio.ctx.state === 'running' && Audio.activeNames().length > 0;
+    if (!live) {
+      /* 待机波形 */
+      var t = Date.now() / 900;
+      g.strokeStyle = 'rgba(255,150,64,.28)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      for (var x = 0; x <= w; x += 3) {
+        var y = h / 2 + Math.sin(x / 34 + t) * 3.2 + Math.sin(x / 11 + t * 0.6) * 1.2;
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+      g.fillStyle = 'rgba(154,144,131,.75)';
+      g.font = '10px -apple-system, "Microsoft YaHei", sans-serif';
+      g.textAlign = 'right';
+      g.textBaseline = 'bottom';
+      g.fillText(L('点击任一音轨即可开始合成', 'Click any track to start synthesizing'), w - 9, h - 8);
+      return;
+    }
+
+    A.getByteFrequencyData(Audio.freqData);
+    var bins = Audio.freqData.length;
+    var n = Math.max(28, Math.min(72, Math.floor(w / 8)));
+    var bw = w / n;
+    var grd = g.createLinearGradient(0, h, 0, 0);
+    grd.addColorStop(0, 'rgba(255,150,64,.35)');
+    grd.addColorStop(.55, 'rgba(255,150,64,.85)');
+    grd.addColorStop(1, 'rgba(255,214,171,.95)');
+    g.fillStyle = grd;
+    for (var i = 0; i < n; i++) {
+      var lo = Math.floor(Math.pow(i / n, 1.8) * bins);
+      var hi = Math.max(lo + 1, Math.floor(Math.pow((i + 1) / n, 1.8) * bins));
+      var sum = 0, cnt = 0;
+      for (var j = lo; j < hi && j < bins; j++) { sum += Audio.freqData[j]; cnt++; }
+      var v = cnt ? sum / cnt : 0;
+      var bh = Math.max(2, (v / 255) * (h - 10));
+      var x = i * bw + bw * 0.18;
+      var bwidth = bw * 0.64;
+      g.fillRect(x, h - 6 - bh, bwidth, bh);
+    }
+
+    /* 波形叠加 */
+    if (Audio.timeData) {
+      A.getByteTimeDomainData(Audio.timeData);
+      g.strokeStyle = 'rgba(111,178,255,.5)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      var step = Math.max(1, Math.floor(Audio.timeData.length / w));
+      var first = true;
+      for (var k = 0; k < Audio.timeData.length; k += step) {
+        var px = (k / Audio.timeData.length) * w;
+        var py = h / 2 + ((Audio.timeData[k] - 128) / 128) * (h * 0.34);
+        if (first) { g.moveTo(px, py); first = false; } else g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+
+    g.fillStyle = 'rgba(154,144,131,.7)';
+    g.font = '10px -apple-system, "Microsoft YaHei", sans-serif';
+    g.textAlign = 'right';
+    g.textBaseline = 'bottom';
+    var mixing = Audio.activeNames().length;
+    g.fillText(L(mixing + ' 轨混音中', mixing + (mixing === 1 ? ' track mixing' : ' tracks mixing')), w - 9, h - 8);
+  }
+};
+
+/* ==========================================================================
+   16. 主循环 / 事件绑定 / 启动
+   ========================================================================== */
+var _lastRender = 0, _lastSave = 0;
+
+function tick() {
+  var now = Date.now();
+  Timer.tick(now);
+  Sed.tick(now);
+  Breath.tick(now);
+  Stretch.tick(now);
+  if (now - _lastRender > 180) {
+    _lastRender = now;
+    View.renderTimer();
+    View.renderSed();
+    View.renderStats();
+    Mini.sync();
+  }
+  if (now - _lastSave > 9000) {
+    _lastSave = now;
+    Store.flush();
+  }
+}
+
+function resumeAudio() {
+  var ctx = Audio.ensure();
+  if (ctx && ctx.state !== 'running') {
+    try { ctx.resume(); } catch (e) {}
+  }
+}
+
+function closeOverlays() {
+  View.closeAbout();
+  var m = $('#stretchModal');
+  if (m && m.classList.contains('on')) { Stretch.running = false; m.classList.remove('on'); }
+  View.hideSoftHint();
+}
+
+/* 语言切换：静态文本快照还原 + 动态渲染层整体重绘（同步完成，无刷新） */
+function switchLanguage(lang) {
+  if (lang !== 'en' && lang !== 'zh') return;
+  if (lang === I18N.lang) return;
+  I18N.set(lang);
+  var flow = $('#timerFlow');
+  if (flow) flow.setAttribute('data-every', '');
+  View.buildTracks();
+  View.buildScenes();
+  View.renderAll();
+  Mini.sync();
+  if (Mini.pip) { try { Mini.paintPip(Mini.pip); } catch (e) {} }
+  if ($('#miniCard') && $('#miniCard').classList.contains('on') && $('#miniNote')) {
+    $('#miniNote').textContent = L('页内浮动卡片 · 拖动标题栏可移动', 'In-page floating card · drag the header to move');
+  }
+  Stretch.refresh();
+  Tour.refresh();
+  Breath.refresh();
+  if ($('#btnSedToggle')) $('#btnSedToggle').textContent = Sed.running ? L('暂停计时', 'Pause timer') : L('继续计时', 'Resume timer');
+  if ($('#autoTag')) $('#autoTag').textContent = Store.data.autoStart ? L('自动接续', 'Auto-continue') : L('手动接续', 'Manual');
+  var tb = $('#toasts');
+  if (tb) tb.innerHTML = '';
+  View.updateTitle();
+  /* 收尾兜底：动态渲染层写入的文本若有字典命中项，再走一遍静态替换，防止遗留中文/英文 */
+  I18N.applyStatic();
+}
+
+function applyDurations() {
+  var f = clamp(parseInt($('#inFocus').value, 10) || CFG.POMO.focus, 1, 180);
+  var s = clamp(parseInt($('#inShort').value, 10) || CFG.POMO.short, 1, 60);
+  var l = clamp(parseInt($('#inLong').value, 10) || CFG.POMO.long, 1, 90);
+  var e = clamp(parseInt($('#inEvery').value, 10) || CFG.POMO.longEvery, 2, 12);
+  Store.data.settings = { focus: f, short: s, long: l, longEvery: e };
+  $('#inFocus').value = f; $('#inShort').value = s; $('#inLong').value = l; $('#inEvery').value = e;
+  Store.flush();
+  if (!Timer.running) {
+    Timer.total = Timer.durationMs(Timer.phase);
+    Timer.remain = Timer.total;
+  }
+  View.renderTimer();
+  View.toast('ok', '⚙️',
+    L('时长已更新', 'Durations updated'),
+    L('专注 ' + f + ' 分 · 短休 ' + s + ' 分 · 长休 ' + l + ' 分 · 每 ' + e + ' 轮长休',
+      'Focus ' + f + ' min · Short ' + s + ' min · Long ' + l + ' min · Long break every ' + e + ' rounds'));
+}
+
+function updateSedLimit() {
+  var v = clamp(parseInt($('#sedLimit').value, 10) || CFG.SED.limit, 5, 180);
+  Store.data.sedLimit = v;
+  $('#sedLimit').value = String(v);
+  Sed.extra = 0;
+  Sed.warned = false;
+  Sed.alerted = false;
+  if (Sed.acc >= Sed.limitMs()) { Sed.alerted = false; }
+  View.hideSedAlert();
+  Store.save();
+  View.renderSed();
+}
+
+function bindEvents() {
+  /* ---- 语言切换 ---- */
+  $$('#langSwitch .lang-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { switchLanguage(btn.getAttribute('data-lang')); });
+  });
+
+  /* ---- 番茄 ---- */
+  $('#btnStart').addEventListener('click', function () { Timer.toggle(); });
+  $('#btnSkip').addEventListener('click', function () { Timer.skip(); });
+  $('#btnReset').addEventListener('click', function () {
+    Timer.reset();
+    View.toast('', '↺', L('已重置当前阶段', 'Phase reset'), fmtClock(Timer.remain) + ' · ' + Timer.phaseName(Timer.phase));
+  });
+  $$('#phaseTabs .tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var p = tab.getAttribute('data-phase');
+      Timer.setPhase(p, false);
+    });
+  });
+  $('#btnApplyDurations').addEventListener('click', applyDurations);
+  $('#chkAuto').addEventListener('change', function () {
+    Store.data.autoStart = $('#chkAuto').checked;
+    Store.save();
+    if ($('#autoTag')) $('#autoTag').textContent = Store.data.autoStart ? L('自动接续', 'Auto-continue') : L('手动接续', 'Manual');
+  });
+  $('#btnNotifyPerm').addEventListener('click', function () {
+    Notify.request().then(function (r) {
+      View.renderPerm();
+      View.toast(r === 'granted' ? 'ok' : 'warn', '🔔',
+        r === 'granted' ? L('桌面通知已开启', 'Desktop notifications enabled') : L('未能开启桌面通知', 'Could not enable desktop notifications'),
+        r === 'granted' ? L('阶段切换时会同时发送系统通知与页内提示', 'Phase changes will fire both a system notification and an in-page toast') : L('将静默降级为页内提示 + 提示音（本地 file 打开时常见）', 'Falling back to in-page toasts + soft chimes (common when opening the file locally)'));
+    });
+  });
+
+  /* ---- 音频 ---- */
+  $('#masterVol').addEventListener('input', function () {
+    var v = parseInt(this.value, 10);
+    Audio.setMaster(v);
+    Audio.ensure();
+    View.renderMaster();
+  });
+  $('#btnMuteAll').addEventListener('click', function () {
+    Audio.stopAll();
+    View.renderAudio();
+    View.renderScenes();
+    View.toast('', '🔇', L('已停止全部音轨', 'All tracks stopped'), L('混音组合仍被记住，下次进入专注会自动恢复', 'Your mix is still remembered and will restore next time you enter Focus mode'));
+  });
+
+  /* ---- 久坐 ---- */
+  $('#btnSedToggle').addEventListener('click', function () {
+    Sed.toggle();
+    $('#btnSedToggle').textContent = Sed.running ? L('暂停计时', 'Pause timer') : L('继续计时', 'Resume timer');
+  });
+  $('#btnSedStand').addEventListener('click', function () {
+    Sed.standUp();
+    Stretch.open();
+    View.toast('ok', '🧍', L('已记录 1 次起身', 'Stand-up logged'), L('跟着 1 分钟拉伸指引活动一下', 'Follow the 1-minute stretch guide'));
+  });
+  $('#btnStandNow').addEventListener('click', function () {
+    Sed.standUp();
+    Stretch.open();
+  });
+  $$('#sedAlert [data-snooze]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      Sed.snooze(parseInt(btn.getAttribute('data-snooze'), 10) || 5);
+    });
+  });
+  $('#sedLimit').addEventListener('change', updateSedLimit);
+  $('#btnSedNotify').addEventListener('click', function () {
+    Notify.request().then(function (r) {
+      View.renderPerm();
+      View.toast(r === 'granted' ? 'ok' : 'warn', '🔔',
+        r === 'granted' ? L('桌面通知已开启', 'Desktop notifications enabled') : L('未能开启桌面通知', 'Could not enable desktop notifications'),
+        r === 'granted' ? L('久坐到点时会推送系统通知', 'A system notification will fire when the sitting limit is reached') : L('将只用页内提示与提示音', 'In-page toasts and soft chimes only'));
+    });
+  });
+
+  /* ---- 待办 ---- */
+  $('#todoForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('#todoInput');
+    if (Todo.add(inp.value)) {
+      inp.value = '';
+      inp.placeholder = L('添加一个任务，回车确认（例如：整理周报大纲）', 'Add a task and press Enter (e.g. Outline the weekly report)');
+    } else {
+      inp.focus();
+    }
+  });
+
+  /* ---- 图表 / 场景 / 呼吸 / 调光 ---- */
+  $('#btnSeed').addEventListener('click', function () { Chart.seed(false); });
+  $('#btnClearSeed').addEventListener('click', function () { Chart.clearSeed(); });
+  $('#btnBreath').addEventListener('click', function () {
+    if (Breath.running) { Breath.stop(); View.toast('', '⏸️', L('呼吸练习已停止', 'Breathing session stopped'), ''); }
+    else Breath.start();
+  });
+  $('#dimRange').addEventListener('input', function () {
+    View.setDim(parseInt(this.value, 10));
+  });
+
+  /* ---- 迷你窗 / 演示 / 关于 ---- */
+  $('#btnMini').addEventListener('click', function () { Mini.toggle(); });
+  $('#miniClose').addEventListener('click', function () { Mini.closeFallback(); });
+  $('#miniToggle').addEventListener('click', function () { Timer.toggle(); Mini.sync(); });
+  $('#miniSkip').addEventListener('click', function () { Timer.skip(); Mini.sync(); });
+  $('#btnDemo').addEventListener('click', function () { Tour.start(); });
+  $('#btnDemo2').addEventListener('click', function () { Tour.start(); });
+  $('#btnAbout').addEventListener('click', function () {
+    var a = $('#about');
+    if (a) a.classList.add('on');
+    View.renderPerm();
+  });
+  $('#aboutClose').addEventListener('click', function () { View.closeAbout(); });
+  $('#about').addEventListener('click', function (e) {
+    if (e.target === $('#about')) View.closeAbout();
+  });
+  $('#btnSeedAbout').addEventListener('click', function () { Chart.seed(false); });
+  $('#btnWipe').addEventListener('click', function () {
+    if (window.confirm(L('将清空本应用的全部本地数据（设置、待办、历史记录、示例数据），且无法恢复。继续？', 'This will erase all local data for this app (settings, tasks, history, sample data) and cannot be undone. Continue?'))) {
+      try { localStorage.removeItem(CFG.STORE_KEY); } catch (e) {}
+      window.location.reload();
+    }
+  });
+
+  /* ---- 引导层按钮 ---- */
+  $('#tourNext').addEventListener('click', function () { Tour.next(); });
+  $('#tourPrev').addEventListener('click', function () { Tour.prev(); });
+  $('#tourExit').addEventListener('click', function () { Tour.end(); });
+
+  /* ---- 拉伸指引 ---- */
+  $('#stretchClose').addEventListener('click', function () { Stretch.running = false; Stretch.close(); });
+  $('#stretchDone').addEventListener('click', function () { Stretch.finish(); });
+  $('#stretchNext').addEventListener('click', function () { Stretch.next(); });
+  $('#stretchPrev').addEventListener('click', function () { Stretch.prev(); });
+
+  /* ---- 键盘快捷键 ---- */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (Tour.active) { Tour.end(); return; }
+      closeOverlays();
+      return;
+    }
+    if (isTypingTarget(e.target)) return;
+
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();   /* 必须阻止默认，否则空格会滚动页面 */
+      if ($('#stretchModal').classList.contains('on')) return;
+      if (Tour.active) { Tour.next(); return; }
+      Timer.toggle();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1')) {
+      e.preventDefault();
+      closeOverlays();
+      Timer.setPhase('focus', false);
+      View.renderAudio();
+      View.toast('', '🎯', L('已切到专注模式', 'Switched to Focus mode'), L('音轨组合已恢复 · 空格开始', 'Mix restored · press Space to start'));
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2')) {
+      e.preventDefault();
+      closeOverlays();
+      Timer.setPhase('short', false);
+      View.toast('', '☕', L('已切到休息模式（短休）', 'Switched to break mode (short)'), L('可以顺手做一次 1 分钟呼吸', 'A 1-minute breathing session fits right in'));
+      return;
+    }
+  });
+
+  /* ---- 音频自动播放策略：任意手势后恢复上下文 ---- */
+  document.addEventListener('pointerdown', resumeAudio, true);
+  document.addEventListener('keydown', resumeAudio, true);
+
+  /* ---- 视口变化 ---- */
+  var onResize = function () {
+    Viz.resize();
+    Chart.draw();
+    if (Tour.active) Tour.place();
+  };
+  window.addEventListener('resize', onResize);
+  if (typeof window.ResizeObserver === 'function') {
+    var ro = new window.ResizeObserver(function () { Chart.draw(); });
+    if ($('#chartCanvas')) ro.observe($('#chartCanvas').parentElement);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      resumeAudio();
+      tick();
+      Chart.draw();
+    }
+  });
+  window.addEventListener('beforeunload', function () { Store.flush(); });
+}
+
+function boot() {
+  I18N.init();
+  Store.load();
+
+  /* 恢复设置到 UI */
+  var s = Store.data.settings;
+  $('#inFocus').value = s.focus;
+  $('#inShort').value = s.short;
+  $('#inLong').value = s.long;
+  $('#inEvery').value = s.longEvery;
+  $('#chkAuto').checked = !!Store.data.autoStart;
+  if ($('#autoTag')) $('#autoTag').textContent = Store.data.autoStart ? L('自动接续', 'Auto-continue') : L('手动接续', 'Manual');
+  $('#sedLimit').value = Store.data.sedLimit;
+  Audio.masterVol = typeof Store.data.masterVol === 'number' ? Store.data.masterVol : 0.8;
+
+  /* 恢复混音状态（不主动播放，等用户手势） */
+  Audio.enabled = Object.assign({}, Store.data.mix.enabled || {});
+  Audio.vols = Object.assign({}, Store.data.mix.vols || {});
+  for (var i = 0; i < CFG.TRACKS.length; i++) {
+    var id = CFG.TRACKS[i].id;
+    if (typeof Audio.vols[id] !== 'number') Audio.vols[id] = 50;
+  }
+
+  Timer.init();
+  Breath.CIRC = 2 * Math.PI * 82;
+
+  View.buildTracks();
+  View.buildScenes();
+  $('#masterVol').value = String(Math.round(Audio.masterVol * 100));
+  $('#btnSedToggle').textContent = Sed.running ? L('暂停计时', 'Pause timer') : L('继续计时', 'Resume timer');
+  View.setDim(Store.data.dim || 0, true);
+  View.renderAll();
+  View.renderPerm();
+
+  /* 呼吸进度环（结构注入，避免额外静态标签） */
+  var stage = document.querySelector('.breath-stage');
+  if (stage && !document.getElementById('breathArc')) {
+    stage.insertAdjacentHTML('afterbegin',
+      '<svg class="breath-ring" viewBox="0 0 180 180" aria-hidden="true">' +
+      '<circle class="bgc" cx="90" cy="90" r="82"></circle>' +
+      '<circle class="arc" id="breathArc" cx="90" cy="90" r="82" style="stroke-dasharray:' + Breath.CIRC + ';stroke-dashoffset:' + Breath.CIRC + '"></circle>' +
+      '</svg>');
+  }
+
+  bindEvents();
+  Mini.bindDrag();
+  Viz.resize();
+  Chart.draw();
+  requestAnimationFrame(Viz.loop);
+  setInterval(tick, CFG.TICK_MS);
+
+  /* 首次使用的小提示（不打扰） */
+  setTimeout(function () {
+    View.toast('', '👋', L('欢迎使用工位专注小助手', 'Welcome to DeskRhythm'), L('点右上角「▶ 2 分钟演示」，2 分钟走完全部功能', 'Click “▶ 2-min Demo” in the top right to see everything in 2 minutes'), [
+      { label: L('开始演示', 'Start demo'), cls: 'btn-accent', fn: function () { Tour.start(); } },
+      { label: L('我自己来', 'I’ll explore'), cls: '', fn: function () {} }
+    ]);
+  }, 900);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+<script>
+/* Progressive enhancement — the PWA layer, active only when this file is
+   served over http(s). Opened straight from disk (file://) this block returns
+   immediately, so the file still makes zero requests of any kind.
+   Over http(s) it adds: an installable manifest, an app icon, and an offline
+   cache — the three things browsers only grant to a secure context. */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+
+  var head = document.head;
+
+  function addLink(rel, href) {
+    var el = document.createElement('link');
+    el.rel = rel;
+    el.href = href;
+    head.appendChild(el);
+  }
+
+  function addIcon(rel, href, type) {
+    var el = document.createElement('link');
+    el.rel = rel;
+    el.href = href;
+    if (type) el.type = type;
+    head.appendChild(el);
+  }
+
+  addLink('manifest', 'manifest.json');
+  addIcon('icon', 'assets/icons/icon-192.png', 'image/png');
+  addIcon('apple-touch-icon', 'assets/icons/apple-touch-icon.png');
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {
+        /* Not a secure context (plain LAN address) — the app still runs. */
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
