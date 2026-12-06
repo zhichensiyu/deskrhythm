@@ -46,7 +46,7 @@ DeskRhythm collapses all three into **one file with one state machine and one lo
 - **Fastest:** download `index.html` and double-click it. Everything works offline, including sound.
 - **Full experience** (system notifications + installable as an app): serve it over `http://localhost` — `node serve.cjs` or double-click `启动-体验版.bat`, then open `http://127.0.0.1:8848`.
 - **Live:** `https://zhichensiyu.github.io/deskrhythm/`
-- **Watch it:** [`demo/DeskRhythm-demo.mp4`](demo/DeskRhythm-demo.mp4) — 87 s, 1920×1080 @ 60 fps, 46.9 MB. English narration subtitles are burned in, with Chinese as a second line below. No login required.
+- **Watch it:** [`demo/DeskRhythm-demo.mp4`](demo/DeskRhythm-demo.mp4) — 87 s, 1920×1080 @ 60 fps, 46.9 MB. English subtitles are burned in, with Chinese as a second line below. No login required.
 
 > The interface ships in **English and Chinese** — the toggle is in the top-right corner. It picks your browser language on first load.
 
